@@ -1,0 +1,3286 @@
+[
+  {
+    "name": "get_view_range",
+    "description": "Read Top, Cut Plane, Bottom and View Depth levels and offsets in metres for a floor, ceiling or structural plan. Reports whether its view template controls View Range. Relative Above/Below and Unlimited references have no explicit elevation in the response.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document_id from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Target floor, ceiling or structural plan element ID in the host project."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "set_view_range",
+    "description": "Edit specified View Range planes in one Revit transaction. Supply level_id and offset_m for each changed plane. Omitted planes retain their settings. Revit validates the complete range, including different referenced levels and ceiling plans. Rejects template-controlled ranges. Returns before and applied settings after a successful edit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document_id from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Target floor, ceiling or structural plan element ID in the host project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique request ID. Reuse it with identical arguments to retrieve the existing receipt."
+        },
+        "range": {
+          "type": "object",
+          "properties": {
+            "top": {
+              "type": "object",
+              "properties": {
+                "level_id": {
+                  "type": "string",
+                  "maxLength": 20,
+                  "pattern": "^([1-9][0-9]*|associated|above|below|unlimited)$",
+                  "description": "Host Level ID or associated, above, below, unlimited. Choose explicit level IDs to make elevations unambiguous. Cut plane requires a finite level. Unlimited requires offset_m 0."
+                },
+                "offset_m": {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000,
+                  "description": "Offset from the referenced level in metres. This is a relative offset."
+                }
+              },
+              "required": [
+                "level_id",
+                "offset_m"
+              ],
+              "additionalProperties": false
+            },
+            "cut_plane": {
+              "type": "object",
+              "properties": {
+                "level_id": {
+                  "type": "string",
+                  "maxLength": 20,
+                  "pattern": "^([1-9][0-9]*|associated|above|below|unlimited)$",
+                  "description": "Host Level ID or associated, above, below, unlimited. Choose explicit level IDs to make elevations unambiguous. Cut plane requires a finite level. Unlimited requires offset_m 0."
+                },
+                "offset_m": {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000,
+                  "description": "Offset from the referenced level in metres. This is a relative offset."
+                }
+              },
+              "required": [
+                "level_id",
+                "offset_m"
+              ],
+              "additionalProperties": false
+            },
+            "bottom": {
+              "type": "object",
+              "properties": {
+                "level_id": {
+                  "type": "string",
+                  "maxLength": 20,
+                  "pattern": "^([1-9][0-9]*|associated|above|below|unlimited)$",
+                  "description": "Host Level ID or associated, above, below, unlimited. Choose explicit level IDs to make elevations unambiguous. Cut plane requires a finite level. Unlimited requires offset_m 0."
+                },
+                "offset_m": {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000,
+                  "description": "Offset from the referenced level in metres. This is a relative offset."
+                }
+              },
+              "required": [
+                "level_id",
+                "offset_m"
+              ],
+              "additionalProperties": false
+            },
+            "view_depth": {
+              "type": "object",
+              "properties": {
+                "level_id": {
+                  "type": "string",
+                  "maxLength": 20,
+                  "pattern": "^([1-9][0-9]*|associated|above|below|unlimited)$",
+                  "description": "Host Level ID or associated, above, below, unlimited. Choose explicit level IDs to make elevations unambiguous. Cut plane requires a finite level. Unlimited requires offset_m 0."
+                },
+                "offset_m": {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000,
+                  "description": "Offset from the referenced level in metres. This is a relative offset."
+                }
+              },
+              "required": [
+                "level_id",
+                "offset_m"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "minProperties": 1,
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "view_id",
+        "range"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "get_plan_regions",
+    "description": "List existing Plan Regions owned by a host plan view, including hidden regions and model-axis bounds when available. Revit 2024 exposes region View Range and boundary editing through its UI. Use open_plan_region_editor to start creation or select an existing region.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document_id from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Target floor, ceiling or structural plan element ID in the host project."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "open_plan_region_editor",
+    "description": "Start Revit's interactive Plan Region creation command (action create), or activate the owner view and select an existing region (action edit with region_id). Creation is queued. The user must finish sketching, set View Range in Revit Properties, and finish edit mode. Editing selects the region so its Properties and boundary handles can be used. Returns requires_user_interaction, with no committed-model receipt.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document_id from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Target floor, ceiling or structural plan element ID in the host project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique request ID. Reuse it with identical arguments to retrieve the existing receipt."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "edit"
+          ]
+        },
+        "region_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Required for action edit, from get_plan_regions. Omit for create."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "view_id",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "get_model_context",
+    "description": "Read the active project, active view, available floor plans, write availability, levels, wall types, and selected elements.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_draw_catalog",
+    "description": "List loaded doors, windows, components, columns, floor, ceiling and roof types with IDs and available dimensions. Use these IDs with draw tools; hosted families and types without measurable dimensions can be rejected.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_material",
+    "description": "Create a new Revit material with a unique name, RGB shading color, and transparency. Set solid cut/surface foreground colors when a solid fill pattern exists. Returns the material ID; use assign_material to apply it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Unique Revit material name.",
+          "pattern": "^[^{}\\[\\]|;<>?`~]+$"
+        },
+        "color_rgb": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "description": "Red, green, blue channels, each 0–255."
+        },
+        "transparency": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 is opaque; 100 is transparent."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "name",
+        "color_rgb",
+        "transparency"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "assign_material",
+    "description": "Apply an existing material to one element. For layered walls/floors/ceilings/roofs, duplicate its type and change one layer; for family instances, use a writable instance material parameter. Returns the material and resulting type IDs. This changes the model, not only one view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "element_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Element to change, from a Revit query or selection.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "material_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Material element ID returned by create_material or from an existing material.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "layer_index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Zero-based compound layer index; required when the host type has multiple layers."
+        },
+        "parameter_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact writable instance material parameter name; required if several exist."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "element_id",
+        "material_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "measure_element",
+    "description": "Read model-axis X, Y, and Z extents in metres from an element bounding box. These are bounding-box measurements and may differ from intrinsic dimensions for rotated or irregular elements.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "element_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Element ID from a Revit query or selection.",
+          "pattern": "^[1-9][0-9]*$"
+        }
+      },
+      "required": [
+        "document_id",
+        "element_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_element_references",
+    "description": "List dimensionable planar face references on an element, including face normal and origin. Use these stable references in create_reference_dimension. Family instances can expose fewer references than their visible geometry.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "element_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Element ID to inspect.",
+          "pattern": "^[1-9][0-9]*$"
+        }
+      },
+      "required": [
+        "document_id",
+        "element_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "annotate_element_dimensions",
+    "description": "Measure an element model bounding box and create a Text Note in a Revit view with the element ID and X/Y/Z extents in metres. This note is a snapshot of the measurement. Omit note_xy_m to find clear space near the measured element.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "view_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Target view ID.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "element_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Element ID to measure.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "note_xy_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Optional host XY in metres. With placement auto, used as the start of the search."
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "exact"
+          ],
+          "description": "auto finds a nearby clear position on the floor plan. exact keeps the insertion point. A supplied XY defaults to exact for existing clients. Prefer auto for drafting unless exact coordinates were requested."
+        },
+        "text_size_mm": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 25,
+          "description": "Requested printed text height in millimetres. With no explicit minimum, an explicitly requested size is retained."
+        },
+        "min_text_size_mm": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 25,
+          "description": "Smallest permitted printed height for automatic fitting. Default notes can shrink to 2 mm, or retain their starting size if already smaller."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "view_id",
+        "element_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "label_room_areas",
+    "description": "Place centered, legible Revit-calculated area notes inside every placed room visible in a floor plan. Include the room name unless a native room tag already identifies it; separate the note from a tag when room space allows. Notes in square metres capture the area at creation time. Automatic placement avoids neighboring labels and obstacles, keeps each label inside its room, and reports rooms with no fit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "view_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Floor-plan view ID from get_model_context.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "exact"
+          ],
+          "description": "auto finds a nearby clear position on the floor plan. exact keeps the insertion point. A supplied XY defaults to exact for existing clients. Prefer auto for drafting unless exact coordinates were requested."
+        },
+        "text_size_mm": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 25,
+          "description": "Requested printed text height in millimetres. With no explicit minimum, an explicitly requested size is retained."
+        },
+        "min_text_size_mm": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 25,
+          "description": "Smallest permitted printed height for automatic fitting. Default notes can shrink to 2 mm, or retain their starting size if already smaller."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "view_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_text_note",
+    "description": "Place an editable text note near a target element or a supplied XY. Prefer anchor_element_id and automatic placement for a clear position without guessing coordinates. Supports printed text height and shrink-to-fit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "view_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Floor-plan view ID from get_model_context.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "note_xy_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Optional host XY in metres. With placement auto, used as the start of the search."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Text to display in the note, including optional line breaks."
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "exact"
+          ],
+          "description": "auto finds a nearby clear position on the floor plan. exact keeps the insertion point. A supplied XY defaults to exact for existing clients. Prefer auto for drafting unless exact coordinates were requested."
+        },
+        "text_size_mm": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 25,
+          "description": "Requested printed text height in millimetres. With no explicit minimum, an explicitly requested size is retained."
+        },
+        "min_text_size_mm": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 25,
+          "description": "Smallest permitted printed height for automatic fitting. Default notes can shrink to 2 mm, or retain their starting size if already smaller."
+        },
+        "anchor_element_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Element whose location anchors a standalone text note or annotation symbol. Use in place of an XY point; may be in the specified link."
+        },
+        "link_instance_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Host Revit link instance ID if the target or anchor element is in a linked document."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "view_id",
+        "text"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "anchor_element_id"
+          ]
+        },
+        {
+          "required": [
+            "note_xy_m"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_room_tag",
+    "description": "Place a native Room Tag on a placed, enclosed Room in a host floor plan. Supply link_instance_id for a linked Room found by find_linked_rooms, or omit it for a host Room. The loaded Room Tag family determines the displayed fields. Automatically find room-contained clear space. Optional loaded type and smaller fallback.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "view_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Floor-plan view ID from get_model_context.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "room_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Room element ID in the host or in the specified linked model.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "link_instance_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Host element ID of the link instance from find_linked_rooms. Omit for a host Room.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "exact"
+          ],
+          "description": "auto finds a nearby clear position on the floor plan. exact keeps the insertion point. A supplied XY defaults to exact for existing clients. Prefer auto for drafting unless exact coordinates were requested."
+        },
+        "fallback_type_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Optional compatible, smaller family type to try if automatic placement cannot fit the preferred type. Choose a type with the same label meaning."
+        },
+        "annotation_type_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Compatible loaded annotation type ID with the desired label size. Inspect get_annotation_size_options for an existing annotation."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "view_id",
+        "room_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_reference_dimension",
+    "description": "Create a native Revit linear dimension in a floor plan between two geometric references from list_element_references. Baseline XY is in metres. References must support a linear dimension parallel to the baseline.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "view_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Target floor-plan view ID.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "references": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Stable geometric reference from list_element_references."
+          }
+        },
+        "baseline_start_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Dimension baseline start XY, metres."
+        },
+        "baseline_end_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Dimension baseline end XY, metres."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "view_id",
+        "references",
+        "baseline_start_m",
+        "baseline_end_m"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "activate_view",
+    "description": "Switch Revit to an existing floor plan by view ID from get_model_context. The result confirms the active view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "view_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Floor plan view ID from get_model_context.",
+          "pattern": "^[1-9][0-9]*$"
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "view_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_wall_dimension",
+    "description": "Draw a permanent aligned dimension between two parallel straight walls in an existing floor plan. Choose closest for the clear span or outermost for overall span. The baseline must be perpendicular to both walls and extend across their measured faces. XY is metres.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "view_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Floor plan view ID from get_model_context.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "wall_ids": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 19,
+            "description": "Revit wall element ID.",
+            "pattern": "^[1-9][0-9]*$"
+          }
+        },
+        "baseline_start_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Dimension line start XY in metres."
+        },
+        "baseline_end_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Dimension line end XY in metres."
+        },
+        "face_mode": {
+          "type": "string",
+          "enum": [
+            "closest",
+            "outermost"
+          ],
+          "description": "closest measures the clear distance between facing finishes; outermost measures the outside-to-outside span."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "view_id",
+        "wall_ids",
+        "baseline_start_m",
+        "baseline_end_m",
+        "face_mode"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_wall",
+    "description": "Create a straight native Revit wall along its centreline. XY coordinates are metres from the internal origin.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact level name from get_model_context."
+        },
+        "start_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Wall start XY."
+        },
+        "end_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Wall end XY."
+        },
+        "thickness_mm": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5000,
+          "description": "Basic wall thickness in millimetres."
+        },
+        "height_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "description": "Height above the base in metres."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "level",
+        "start_m",
+        "end_m",
+        "thickness_mm",
+        "height_m"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "draw_wall",
+    "description": "Draw a straight native basic wall with requested centreline length, thickness and height. Rejects degenerate or implausible dimensions.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact level name from get_model_context."
+        },
+        "start_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Wall start XY in metres."
+        },
+        "end_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Wall end XY in metres."
+        },
+        "thickness_mm": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5000,
+          "description": "Basic wall thickness in millimetres."
+        },
+        "height_m": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 300,
+          "description": "Wall height in metres."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "level",
+        "start_m",
+        "end_m",
+        "thickness_mm",
+        "height_m"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "draw_door",
+    "description": "Insert a loaded door family at XY on a straight host wall. Requested width/height must match type parameters to within 1 mm; the opening must fit within the wall.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact level name from get_model_context."
+        },
+        "wall_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Straight host wall ID.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "type_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Door symbol ID from get_draw_catalog.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "center_xy_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Door centre XY on the wall centreline."
+        },
+        "width_m": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100,
+          "description": "Requested door type width in metres."
+        },
+        "height_m": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100,
+          "description": "Requested door type height in metres."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "level",
+        "wall_id",
+        "type_id",
+        "center_xy_m",
+        "width_m",
+        "height_m"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "draw_window",
+    "description": "Insert a loaded window family on a straight host wall. Width/height must match type parameters to within 1 mm; sill and window must fit within wall height.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact level name from get_model_context."
+        },
+        "wall_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Straight host wall ID.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "type_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Window symbol ID from get_draw_catalog.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "center_xy_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Window centre XY on the wall centreline."
+        },
+        "width_m": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100,
+          "description": "Requested window width in metres."
+        },
+        "height_m": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100,
+          "description": "Requested window height in metres."
+        },
+        "sill_height_m": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Sill above host level in metres."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "level",
+        "wall_id",
+        "type_id",
+        "center_xy_m",
+        "width_m",
+        "height_m",
+        "sill_height_m"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "draw_component",
+    "description": "Place a loaded, unhosted Generic Model or furniture component on a level. Revit bounding-box width, depth and height must match requested dimensions within 1 mm or the transaction rolls back.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact level name from get_model_context."
+        },
+        "type_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Loaded component symbol ID from get_draw_catalog.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "origin_xy_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Component insertion XY in metres."
+        },
+        "width_m": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100,
+          "description": "Requested axis-aligned X extent in metres."
+        },
+        "depth_m": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100,
+          "description": "Requested axis-aligned Y extent in metres."
+        },
+        "height_m": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100,
+          "description": "Requested Z extent in metres."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "level",
+        "type_id",
+        "origin_xy_m",
+        "width_m",
+        "depth_m",
+        "height_m"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "draw_column",
+    "description": "Place a loaded architectural or structural column family on a level. Its measured X/Y/Z bounding-box extents must match requested dimensions within 1 mm or the transaction rolls back.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact level name from get_model_context."
+        },
+        "type_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Loaded column symbol ID from get_draw_catalog.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "center_xy_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Column insertion XY in metres."
+        },
+        "width_m": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100,
+          "description": "Requested axis-aligned X extent in metres."
+        },
+        "depth_m": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100,
+          "description": "Requested axis-aligned Y extent in metres."
+        },
+        "height_m": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100,
+          "description": "Requested Z extent in metres."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "level",
+        "type_id",
+        "center_xy_m",
+        "width_m",
+        "depth_m",
+        "height_m"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "draw_floor",
+    "description": "Draw a native flat floor from a simple XY polygon. Loaded type thickness must match requested thickness within 1 mm. Offset is measured above the selected level.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact level name from get_model_context."
+        },
+        "type_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Loaded floor type ID from get_draw_catalog.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "profile_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 128,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "description": "XY vertex in metres."
+          },
+          "description": "Ordered vertices of one simple polygon in internal model XY. Closure is automatic. Omit the repeated first point."
+        },
+        "offset_m": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Offset from the selected level in metres."
+        },
+        "thickness_mm": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 2000,
+          "description": "Requested type thickness in millimetres."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "level",
+        "type_id",
+        "profile_m",
+        "offset_m",
+        "thickness_mm"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "draw_ceiling",
+    "description": "Draw a native flat ceiling from a simple XY polygon. Loaded type thickness must match requested thickness within 1 mm. Offset is measured above the selected level.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact level name from get_model_context."
+        },
+        "type_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Loaded ceiling type ID from get_draw_catalog.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "profile_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 128,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "description": "XY vertex in metres."
+          },
+          "description": "Ordered vertices of one simple polygon in internal model XY. Closure is automatic. Omit the repeated first point."
+        },
+        "offset_m": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Offset from the selected level in metres."
+        },
+        "thickness_mm": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 2000,
+          "description": "Requested type thickness in millimetres."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "level",
+        "type_id",
+        "profile_m",
+        "offset_m",
+        "thickness_mm"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "draw_roof",
+    "description": "Draw a native flat roof from a simple XY polygon. Loaded type thickness must match requested thickness within 1 mm. Offset is measured above the selected level.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact level name from get_model_context."
+        },
+        "type_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Loaded roof type ID from get_draw_catalog.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "profile_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 128,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "description": "XY vertex in metres."
+          },
+          "description": "Ordered vertices of one simple polygon in internal model XY. Closure is automatic. Omit the repeated first point."
+        },
+        "offset_m": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Offset from the selected level in metres."
+        },
+        "thickness_mm": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 2000,
+          "description": "Requested type thickness in millimetres."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "level",
+        "type_id",
+        "profile_m",
+        "offset_m",
+        "thickness_mm"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_rectangular_room",
+    "description": "Build four native walls and place an enclosed Revit Room in one undo step. Width and depth are clear inside dimensions along X and Y.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact level name from get_model_context."
+        },
+        "origin_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Southwest INSIDE corner XY in metres from the internal origin."
+        },
+        "width_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "description": "Clear X dimension in metres."
+        },
+        "depth_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "description": "Clear Y dimension in metres."
+        },
+        "thickness_mm": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5000,
+          "description": "Basic wall thickness in millimetres."
+        },
+        "height_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "description": "Height above the base in metres."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Room name."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "level",
+        "origin_m",
+        "width_m",
+        "depth_m",
+        "thickness_mm",
+        "height_m",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_extrusion",
+    "description": "Sculpt a Generic Model DirectShape by extruding a horizontal polygon vertically.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact level name from get_model_context."
+        },
+        "profile_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 128,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "description": "XY vertex in metres."
+          },
+          "description": "Ordered vertices of one simple polygon in internal model XY. Closure is automatic. Omit the repeated first point."
+        },
+        "base_offset_m": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000,
+          "description": "Vertical offset from the level in metres."
+        },
+        "height_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "description": "Height above the base in metres."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Shape name."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "level",
+        "profile_m",
+        "base_offset_m",
+        "height_m",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "reshape_extrusion",
+    "description": "Replace a modeler extrusion’s profile, elevation and height in place. Preserves its Revit element ID.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "element_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Revit element ID returned by create_extrusion.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact level name from get_model_context."
+        },
+        "profile_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 128,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "description": "XY vertex in metres."
+          },
+          "description": "Ordered vertices of one simple polygon in internal model XY. Closure is automatic. Omit the repeated first point."
+        },
+        "base_offset_m": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000,
+          "description": "Vertical offset from the level in metres."
+        },
+        "height_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "description": "Height above the base in metres."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "element_id",
+        "level",
+        "profile_m",
+        "base_offset_m",
+        "height_m"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ping",
+    "description": "Check the Revit Modeler connection and return the Revit version and active document.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_commands",
+    "description": "List the add-in's native command names. Use MCP tools/list for the full modeling tool catalog.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_document_info",
+    "description": "Read active document information, current view and unit conventions.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_current_view_info",
+    "description": "Read the active view ID, name, type, scale and associated level.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_current_view_elements",
+    "description": "List elements in the active view, optionally filtering by category and limiting the result.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_selected_elements",
+    "description": "Read the elements currently selected in Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_levels",
+    "description": "List levels with IDs, names and elevations in the requested unit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "units": {
+          "type": "string",
+          "enum": [
+            "ft",
+            "feet",
+            "foot",
+            "mm",
+            "m",
+            "meter",
+            "meters",
+            "in",
+            "inch",
+            "inches"
+          ],
+          "description": "Length unit for this call. Defaults to decimal feet."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_grids",
+    "description": "List grid IDs, names and geometry.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_wall_types",
+    "description": "List wall types, their IDs, families, kinds, and widths in Revit internal feet.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_floor_types",
+    "description": "List floor types and their IDs and families.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_family_types",
+    "description": "Find available family symbols by category or search text.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "search": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_element",
+    "description": "Read a Revit element by numeric ID.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "elementId": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "elementId"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_element_parameters",
+    "description": "Read an element’s parameter names, values, storage types and read-only flags.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "elementId": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "elementId"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "search_elements",
+    "description": "Search the active document by category and/or partial element name.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nameContains": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_walls",
+    "description": "Create straight walls from XY endpoints. Set units explicitly for metric dimensions. Level may be specified per wall or for the batch.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "walls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x1": {
+                "type": "number"
+              },
+              "y1": {
+                "type": "number"
+              },
+              "x2": {
+                "type": "number"
+              },
+              "y2": {
+                "type": "number"
+              },
+              "level": {
+                "type": "string",
+                "minLength": 1
+              },
+              "levelId": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "wallType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "structural": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "x1",
+              "y1",
+              "x2",
+              "y2"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "ft",
+            "feet",
+            "foot",
+            "mm",
+            "m",
+            "meter",
+            "meters",
+            "in",
+            "inch",
+            "inches"
+          ],
+          "description": "Length unit for this call. Defaults to decimal feet."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1
+        },
+        "levelId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wallType": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "walls"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_floors",
+    "description": "Create floors from ordered XY boundary points, with optional floor type and level.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "floors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 3
+              },
+              "level": {
+                "type": "string",
+                "minLength": 1
+              },
+              "levelId": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "floorType": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "points"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "ft",
+            "feet",
+            "foot",
+            "mm",
+            "m",
+            "meter",
+            "meters",
+            "in",
+            "inch",
+            "inches"
+          ],
+          "description": "Length unit for this call. Defaults to decimal feet."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1
+        },
+        "levelId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "floorType": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "floors"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_levels",
+    "description": "Create levels at the given elevations, with optional names.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "levels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "elevation": {
+                "type": "number"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "elevation"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "ft",
+            "feet",
+            "foot",
+            "mm",
+            "m",
+            "meter",
+            "meters",
+            "in",
+            "inch",
+            "inches"
+          ],
+          "description": "Length unit for this call. Defaults to decimal feet."
+        }
+      },
+      "required": [
+        "levels"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_grids",
+    "description": "Create straight grids from XY endpoints, with optional names.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "grids": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x1": {
+                "type": "number"
+              },
+              "y1": {
+                "type": "number"
+              },
+              "x2": {
+                "type": "number"
+              },
+              "y2": {
+                "type": "number"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "x1",
+              "y1",
+              "x2",
+              "y2"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "ft",
+            "feet",
+            "foot",
+            "mm",
+            "m",
+            "meter",
+            "meters",
+            "in",
+            "inch",
+            "inches"
+          ],
+          "description": "Length unit for this call. Defaults to decimal feet."
+        }
+      },
+      "required": [
+        "grids"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "place_family_instances",
+    "description": "Place loaded family instances at coordinates. Prefer a typeId from get_family_types; rotationDegrees is in degrees.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instances": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              },
+              "level": {
+                "type": "string",
+                "minLength": 1
+              },
+              "levelId": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "typeId": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "typeName": {
+                "type": "string",
+                "minLength": 1
+              },
+              "familyType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "familyName": {
+                "type": "string",
+                "minLength": 1
+              },
+              "category": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rotationDegrees": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "ft",
+            "feet",
+            "foot",
+            "mm",
+            "m",
+            "meter",
+            "meters",
+            "in",
+            "inch",
+            "inches"
+          ],
+          "description": "Length unit for this call. Defaults to decimal feet."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1
+        },
+        "levelId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "familyType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "familyName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "instances"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "set_parameters",
+    "description": "Update named parameters on elements. Use get_element_parameters to inspect their types.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "updates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "elementId": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "elementId",
+              "name",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "updates"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "delete_elements",
+    "description": "Delete the specified elements in the active project. Revit can also delete dependent elements.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "elementIds": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1
+        },
+        "elementId": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "elementIds"
+          ]
+        },
+        {
+          "required": [
+            "ids"
+          ]
+        },
+        {
+          "required": [
+            "elementId"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "move_elements",
+    "description": "Move elements by an XYZ displacement in the requested unit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "elementIds": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1
+        },
+        "elementId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dx": {
+          "type": "number"
+        },
+        "dy": {
+          "type": "number"
+        },
+        "dz": {
+          "type": "number"
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "ft",
+            "feet",
+            "foot",
+            "mm",
+            "m",
+            "meter",
+            "meters",
+            "in",
+            "inch",
+            "inches"
+          ],
+          "description": "Length unit for this call. Defaults to decimal feet."
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "elementIds"
+          ]
+        },
+        {
+          "required": [
+            "ids"
+          ]
+        },
+        {
+          "required": [
+            "elementId"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "select_elements",
+    "description": "Set the current Revit UI selection to the supplied element IDs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "elementIds": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1
+        },
+        "elementId": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "elementIds"
+          ]
+        },
+        {
+          "required": [
+            "ids"
+          ]
+        },
+        {
+          "required": [
+            "elementId"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "show_message",
+    "description": "Display a modal message in Revit. The user must dismiss it to continue.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "find_linked_rooms",
+    "description": "Search loaded Revit links for placed, enclosed Rooms by partial name or number. Filter by link instance ID or filename to limit the search. Returns each room's host-model location in metres. Optional matching linked Text Notes are reported separately and are not Rooms.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document ID from get_model_context."
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "link_instance_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[1-9][0-9]*$",
+          "description": "Optional host element ID of a specific link instance."
+        },
+        "link_name_contains": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Limit the search to link instances whose names contain this text, such as the architectural RVT filename."
+        },
+        "include_text_notes": {
+          "type": "boolean",
+          "description": "Also search linked view text for the query. Defaults to false."
+        }
+      },
+      "required": [
+        "document_id",
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "find_spot_elevation_surfaces",
+    "description": "Find upward-facing surfaces on floors, roofs, ceilings, parts, generic models and structural framing or foundations at a host XY point. Returns face references, host internal XYZ in metres, available native Spot Elevation types and unloaded links. Confirm the intended surface if multiple match. Linked candidates found outside the view collector have unverified view visibility.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document ID from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "point_xy_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "XY in metres in the host model's internal coordinate system."
+        },
+        "include_linked_floors": {
+          "type": "boolean",
+          "description": "Include loaded linked elements across all supported surface categories. Defaults to true."
+        },
+        "search_loaded_links": {
+          "type": "boolean",
+          "description": "Also search loaded link documents beyond the view collector. Defaults to false. Results outside the view collector have in_view_candidates=false. Does not load unloaded links."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id",
+        "point_xy_m"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_spot_elevation",
+    "description": "Create one native Spot Elevation in the host floor plan on a confirmed surface from find_spot_elevation_surfaces. Optionally use an existing Spot Elevation type and move the label using a leader. Revit derives displayed values from the geometry, type and datum. The result's point is expressed in host internal coordinates in metres.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document ID from get_model_context."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "view_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "point_xy_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "XY in metres in the host model's internal coordinate system."
+        },
+        "element_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[1-9][0-9]*$",
+          "description": "Element ID from the chosen surface candidate."
+        },
+        "link_instance_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[1-9][0-9]*$",
+          "description": "Copy the chosen candidate's link instance ID if it is linked. Omit for a host element."
+        },
+        "surface_reference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "description": "Copy the chosen candidate's exact surface_reference."
+        },
+        "spot_elevation_type_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[1-9][0-9]*$",
+          "description": "ID of the exact existing Spot Elevation type from spot_elevation_types. Omit to use the Revit default."
+        },
+        "leader_end_xy_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Optional label position in host internal XY metres. This adds a leader without changing the measured point."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "view_id",
+        "point_xy_m",
+        "element_id",
+        "surface_reference"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "create_annotation_tag",
+    "description": "Place a native category tag on a taggable host or linked element, or place a standalone loaded Generic Annotation symbol on a host floor plan. For Rooms use create_room_tag. Text Notes, dimensions and existing tags cannot be natively tagged by this tool. Use annotation_symbol mode to label beside them. Omit tag_xy_m on an element tag to automatically find nearby clear space and use a leader. For a symbol, provide anchor_element_id or tag_xy_m.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document ID from get_model_context."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "view_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[1-9][0-9]*$",
+          "description": "An existing host floor plan ID from get_model_context."
+        },
+        "tag_xy_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Optional host XY in metres. In auto placement this is the preferred point. For a symbol, supply this or anchor_element_id."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "element_tag",
+            "annotation_symbol"
+          ],
+          "description": "Defaults to element_tag. Use annotation_symbol for a standalone Generic Annotation family beside a note or dimension."
+        },
+        "element_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[1-9][0-9]*$",
+          "description": "Required for element_tag. ID of an existing taggable target element in the host or selected link."
+        },
+        "link_instance_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Host Revit link instance ID if the target or anchor element is in a linked document."
+        },
+        "tag_type_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[1-9][0-9]*$",
+          "description": "Optional compatible loaded tag family type in element_tag mode. Required loaded Generic Annotation family type in annotation_symbol mode."
+        },
+        "leader_anchor_xy_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Optional element tag leader end in host XY metres. Auto placement uses a leader to the tagged element. Revit controls attachment on types that require an attached leader."
+        },
+        "text_parameter_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Optional writable instance text parameter name on an annotation_symbol. Supply together with text."
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Label text for annotation_symbol. Supply together with text_parameter_name."
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "exact"
+          ],
+          "description": "auto finds a nearby clear position on the floor plan. exact keeps the insertion point. A supplied XY defaults to exact for existing clients. Prefer auto for drafting unless exact coordinates were requested."
+        },
+        "fallback_type_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Optional compatible, smaller family type to try if automatic placement cannot fit the preferred type. Choose a type with the same label meaning."
+        },
+        "anchor_element_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Element whose location anchors a standalone text note or annotation symbol. Use in place of an XY point; may be in the specified link."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "view_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "get_annotation_size_options",
+    "description": "Read the current printed note height or list compatible loaded family and type names for an existing element tag, room tag or Generic Annotation. Use these IDs to choose a larger or smaller variant.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "view_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Floor-plan view ID from get_model_context.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "annotation_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Existing annotation ID."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id",
+        "annotation_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "layout_annotations",
+    "description": "Rearrange existing text notes, element tags, room tags and generic annotations in the owner floor plan. Submit IDs in priority order. Search near the tagged element for a single-target tag, or near the current position for a note, symbol or multi-target tag. Retain nearby clear positions. Optionally resize notes by printed height or family labels by a compatible type. Submit size changes in batches of the same annotation kind. Returns applied positions, types and skipped IDs. Use exact to resize in place.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context for the intended open project."
+        },
+        "view_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "description": "Floor-plan view ID from get_model_context.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Choose a unique ID for this edit. Reuse it with identical inputs if the response is lost."
+        },
+        "annotation_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "maxLength": 20,
+            "description": "Existing annotation in the target view."
+          }
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "exact"
+          ],
+          "description": "auto finds a nearby clear position on the floor plan. exact keeps the insertion point. A supplied XY defaults to exact for existing clients. Prefer auto for drafting unless exact coordinates were requested."
+        },
+        "text_size_mm": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 25,
+          "description": "Requested printed text height in millimetres. With no explicit minimum, an explicitly requested size is retained."
+        },
+        "min_text_size_mm": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 25,
+          "description": "Smallest permitted printed height for automatic fitting. Default notes can shrink to 2 mm, or retain their starting size if already smaller."
+        },
+        "annotation_type_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Compatible loaded annotation type ID with the desired label size. Inspect get_annotation_size_options for an existing annotation."
+        },
+        "fallback_type_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Optional compatible, smaller family type to try if automatic placement cannot fit the preferred type. Choose a type with the same label meaning."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id",
+        "operation_id",
+        "annotation_ids"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "idempotentHint": true
+    }
+  }
+]

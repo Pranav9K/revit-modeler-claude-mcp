@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Revit Modeler</Name>
+    <Assembly>ClaudeRevitModeler\RevitModeler.dll</Assembly>
+    <AddInId>40DB40D6-9DF6-4772-9E7B-2925494E37D4</AddInId>
+    <FullClassName>RevitModeler.Bridge</FullClassName>
+    <VendorId>PRNV</VendorId>
+    <VendorDescription>Local Revit modeling tools for MCP clients</VendorDescription>
+  </AddIn>
+</RevitAddIns>

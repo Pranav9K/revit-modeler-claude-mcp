@@ -1,0 +1,22 @@
+{
+  "manifest_version": "0.3",
+  "name": "revit-modeler",
+  "display_name": "Revit Modeler",
+  "version": "1.0.0",
+  "description": "Local MCP tools for an open Autodesk Revit 2024 project.",
+  "author": {
+    "name": "Pranav K"
+  },
+  "server": {
+    "type": "python",
+    "entry_point": "server/main.py",
+    "mcp_config": {
+      "command": "py",
+      "args": ["-3", "${__dirname}/server/main.py"],
+      "env": {}
+    }
+  },
+  "compatibility": {
+    "platforms": ["win32"]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "revit-modeler": {
+      "type": "stdio",
+      "command": "py",
+      "args": ["-3", "server/main.py"]
+    }
+  }
+}

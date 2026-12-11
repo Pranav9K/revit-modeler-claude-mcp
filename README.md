@@ -1,6 +1,6 @@
 # Revit Modeler for Claude Desktop and Codex
 
-Use plain-language instructions in Claude Desktop or Codex in the ChatGPT desktop app to inspect and edit an open Autodesk Revit 2024 project. Run the MCP server and matching Revit add-in on the same Windows PC. This build exposes 59 tools for model inspection, editing and annotation.
+Current version: **1.0.0**. Use plain-language instructions in Claude Desktop or Codex in the ChatGPT desktop app to inspect and edit an open Autodesk Revit 2024 project. Run the MCP server and matching Revit add-in on the same Windows PC.
 
 ## 1. Check the prerequisites
 
@@ -59,7 +59,7 @@ Approve the tool request if prompted. Check that the wall appears in Revit, then
 
 ## Place and resize annotations
 
-Version 1.2.0 adds automatic annotation placement in Revit 2024 floor plans. Use the matching Revit add-in and desktop extension from the same build.
+Automatic annotation placement is available in Revit 2024 floor plans. Use the matching Revit add-in and desktop extension from the same build.
 
 | What you want | What to ask your AI application |
 | --- | --- |
@@ -90,7 +90,7 @@ Linked room tags and spot elevations are placed in the host floor plan. Check th
 
 ## View Range and Plan Regions
 
-The current 59-tool catalog includes these plan-view tools.
+The tool catalog includes these plan-view tools.
 
 | Tool | What it does |
 | --- | --- |
@@ -116,6 +116,6 @@ To load a rebuilt add-in, save and close Revit, run `.\build.ps1 -Install` from 
 - **Python is missing.** Install Python with the Windows launcher, check `py -3 --version` in a new PowerShell window, and restart Claude Desktop.
 - **Revit Modeler can't connect.** Confirm Revit 2024 is open with a project, both apps use the same Windows account, and the add-in files are in the locations above.
 - **MCP tools appear, but model reads fail.** The Python server is running, but its Revit pipe may be busy or the add-in may be unavailable. Finish any Revit modal dialog and retry. If the pipe stays busy, save or close your model as appropriate and restart Revit to load the current DLL.
-- **Some tools fail after an update.** Close Revit and replace the DLL and manifest. Remove the previous Revit Modeler extension in Claude Desktop and install the matching bundle. Older builds can show the same extension version, so use the files supplied together.
+- **Some tools fail after an update.** Close Revit and replace the DLL and manifest. Remove the previous Revit Modeler extension in Claude Desktop and install the matching bundle. Use files supplied together.
 - **Revit reports a missing DLL named `revit-mcp-plugin.dll`.** If your organization no longer uses that older plugin, ask IT to disable `revit-mcp-plugin.addin` in `C:\ProgramData\Autodesk\Revit\Addins\2024`. Keep `RevitModeler.addin` in place for Revit Modeler.
 "# revit-modeler-mcp" 
