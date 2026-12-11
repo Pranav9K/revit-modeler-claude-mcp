@@ -1,16 +1,16 @@
-# Revit Modeler for Claude Desktop and Codex
+# Revit Modeler for Claude Desktop
 
-Current version: **1.0.0**. Use plain-language instructions in Claude Desktop or Codex in the ChatGPT desktop app to inspect and edit an open Autodesk Revit 2024 project. Run the MCP server and matching Revit add-in on the same Windows PC.
+Current version: **1.0.0**. Claude Desktop is the supported client for using plain-language instructions to inspect and edit an open Autodesk Revit 2024 project. Run Claude Desktop and the matching Revit add-in on the same Windows PC.
 
 ## 1. Check the prerequisites
 
-- A 64-bit Windows PC with Autodesk Revit 2024 and either Claude Desktop or Codex in the ChatGPT desktop app.
+- A 64-bit Windows PC with Autodesk Revit 2024 and Claude Desktop.
 - Python 3.10 or later with the Windows Python launcher. Open PowerShell and run `py -3 --version`. You should see a Python version such as 3.14.7.
 - Run both applications under the same Windows account. Use a writable Revit project when you want to make changes.
 
 ## 2. Get the installation files
 
-Use add-in files from the same build. For Claude Desktop, use the matching extension bundle too. Look under **Assets** in [GitHub Releases](https://github.com/Pranav9K/revit-ai-assistant/releases) or get the files directly from the maintainer. Codex also needs this repository's `server/main.py` and `server/tool-catalog.json` at a stable local path.
+Use the add-in files and Claude Desktop extension bundle from the same build. Look under **Assets** in [GitHub Releases](https://github.com/Pranav9K/revit-ai-assistant/releases) or get the files directly from the maintainer.
 
 To build from this checkout, run `.\build.ps1` and `py -3 package_desktop.py` in PowerShell. The resulting DLL and Claude extension bundle are in `build/`. Close Revit before installing a rebuilt DLL, then restart it; replacing a file does not update an add-in already loaded in Revit.
 
@@ -19,7 +19,6 @@ To build from this checkout, run `.\build.ps1` and `py -3 package_desktop.py` in
 | `RevitModeler.addin` | `%APPDATA%\Autodesk\Revit\Addins\2024\RevitModeler.addin` |
 | `RevitModeler.dll` | `%APPDATA%\Autodesk\Revit\Addins\2024\ClaudeRevitModeler\RevitModeler.dll` |
 | `RevitModeler-ClaudeDesktop.mcpb` | Claude Desktop's extension installer |
-| `server/main.py` and `server/tool-catalog.json` | Keep together in the local checkout used by Codex |
 
 ## 3. Install the Revit add-in
 
@@ -37,17 +36,11 @@ To build from this checkout, run `.\build.ps1` and `py -3 package_desktop.py` in
 
 For managed accounts, your organization may need to make the extension available. See the [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop).
 
-## 5. Connect Codex in the ChatGPT desktop app
+See [desktop-clients.md](desktop-clients.md) for the Claude Desktop connection check.
 
-1. In the ChatGPT desktop app, open **Settings > MCP servers** and add a local **STDIO** server named **revit_modeler**.
-2. Set the command to the absolute path of `py.exe`. Add `-3` and the absolute path to this checkout's `server/main.py` as its two arguments, in that order. Keep `server/tool-catalog.json` beside `main.py`.
-3. Save the server and start a new local Codex chat. For a ready-to-paste TOML entry, run `.\desktop-client-config.ps1 Codex` in this project folder and merge its output into your Codex configuration.
+## 5. Verify the connection in a test project
 
-Opening the repository alone does not register the server in Codex. See [desktop-clients.md](desktop-clients.md) for the Codex configuration details and [OpenAI's MCP guide](https://learn.chatgpt.com/docs/extend/mcp) for the desktop app's MCP settings.
-
-## 6. Verify the connection in a test project
-
-With a blank Revit project open, send this prompt in Claude Desktop or a new local Codex chat.
+With a blank Revit project open, send this prompt in Claude Desktop.
 
 > Use Revit Modeler to tell me the open project name and list its levels in metres. Use `get_model_context` and `get_levels`. Do not edit the project.
 
@@ -61,7 +54,7 @@ Approve the tool request if prompted. Check that the wall appears in Revit, then
 
 Automatic annotation placement is available in Revit 2024 floor plans. Use the matching Revit add-in and desktop extension from the same build.
 
-| What you want | What to ask your AI application |
+| What you want | What to ask Claude Desktop |
 | --- | --- |
 | Tag cable tray supports | “In FIRST FLOOR PLAN, tag the untagged SUPPORT TYPE-4 elements with the cable tray support tag family. Place each label close to, but outside, its support in clear space. Check for overlap and report crowded locations.” |
 | Tidy existing tags | “Rearrange the existing UNISTRUT 1 tags in FIRST FLOOR PLAN. Keep clear tags near their supports and tell me which ones still need review.” |
@@ -101,7 +94,7 @@ The tool catalog includes these plan-view tools.
 
 For View Range, supply offsets in metres relative to the specified host Level ID. The references `associated`, `above`, `below` and `unlimited` are also accepted. Unlimited requires a zero offset and a Top, Bottom or View Depth plane. Explicit Level IDs make the referenced elevations unambiguous. Revit checks plane ordering using the full resulting range. A view template that controls View Range must be adjusted in Revit before the tool can edit that view's range.
 
-Send a prompt such as the following in Claude Desktop or Codex.
+Send a prompt such as the following in Claude Desktop.
 
 > Read the active floor plan's View Range. Set its Cut Plane to 1.2 metres above the associated level, then report the applied settings.
 
@@ -109,7 +102,7 @@ For a new region, ask the app to start Plan Region creation in the intended view
 
 Revit 2024 provides plan-region range and boundary editing in its interface. The public API exposes plan-view ranges and an interactive Plan Region command. The region tools return `requires_user_interaction` and instructions for completing those steps. Region bounding boxes describe the available model-axis bounds. [Autodesk's plan-view API guide](https://help.autodesk.com/cloudhelp/2024/ENU/Revit-API/files/Revit_API_Developers_Guide/Basic_Interaction_with_Revit_Elements/Views/View_Types/Revit_API_Revit_API_Developers_Guide_Basic_Interaction_with_Revit_Elements_Views_View_Types_ViewPlan_html.html), [Plan Region API discussion](https://forums.autodesk.com/t5/revit-api-forum/planviewrange-from-plan-region/td-p/7352270), [Plan Region creation guide](https://help.autodesk.com/cloudhelp/2024/ENU/RevitLT-DocumentPresent/files/GUID-594B7B97-0D59-4B03-9544-E403BD03BE48.htm).
 
-To load a rebuilt add-in, save and close Revit, run `.\build.ps1 -Install` from the project folder, and reopen Revit. Replace the Claude Desktop extension with the matching `build/RevitModeler-ClaudeDesktop.mcpb`, or restart the Revit Modeler MCP server in Codex so it reads the current `server` files.
+To load a rebuilt add-in, save and close Revit, run `.\build.ps1 -Install` from the project folder, and reopen Revit. Replace the Claude Desktop extension with the matching `build/RevitModeler-ClaudeDesktop.mcpb` and restart Claude Desktop.
 
 ## Troubleshooting
 
@@ -118,4 +111,3 @@ To load a rebuilt add-in, save and close Revit, run `.\build.ps1 -Install` from 
 - **MCP tools appear, but model reads fail.** The Python server is running, but its Revit pipe may be busy or the add-in may be unavailable. Finish any Revit modal dialog and retry. If the pipe stays busy, save or close your model as appropriate and restart Revit to load the current DLL.
 - **Some tools fail after an update.** Close Revit and replace the DLL and manifest. Remove the previous Revit Modeler extension in Claude Desktop and install the matching bundle. Use files supplied together.
 - **Revit reports a missing DLL named `revit-mcp-plugin.dll`.** If your organization no longer uses that older plugin, ask IT to disable `revit-mcp-plugin.addin` in `C:\ProgramData\Autodesk\Revit\Addins\2024`. Keep `RevitModeler.addin` in place for Revit Modeler.
-"# revit-modeler-mcp" 
