@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "revit-modeler": {
-      "command": "py",
-      "args": ["-3", "server/main.py"],
-      "timeoutSeconds": 65
-    }
-  }
-}

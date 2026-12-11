@@ -8,17 +8,22 @@ Current version: **1.0.0**. Claude Desktop is the supported client for using pla
 - Python 3.10 or later with the Windows Python launcher. Open PowerShell and run `py -3 --version`. You should see a Python version such as 3.14.7.
 - Run both applications under the same Windows account. Use a writable Revit project when you want to make changes.
 
-## 2. Get the installation files
+## 2. Build the installation files
 
-Use the add-in files and Claude Desktop extension bundle from the same build. Look under **Assets** in [GitHub Releases](https://github.com/Pranav9K/revit-ai-assistant/releases) or get the files directly from the maintainer.
+Run these commands in PowerShell from the repository root:
 
-To build from this checkout, run `.\build.ps1` and `py -3 package_desktop.py` in PowerShell. The resulting DLL and Claude extension bundle are in `build/`. Close Revit before installing a rebuilt DLL, then restart it; replacing a file does not update an add-in already loaded in Revit.
+```powershell
+.\build.ps1
+py -3 package_desktop.py
+```
 
-| File | Where it goes |
+The repository keeps the source files. The build creates the DLL and extension bundle in `build/`.
+
+| File in the checkout | Where it goes |
 | --- | --- |
-| `RevitModeler.addin` | `%APPDATA%\Autodesk\Revit\Addins\2024\RevitModeler.addin` |
-| `RevitModeler.dll` | `%APPDATA%\Autodesk\Revit\Addins\2024\ClaudeRevitModeler\RevitModeler.dll` |
-| `RevitModeler-ClaudeDesktop.mcpb` | Claude Desktop's extension installer |
+| `addin/RevitModeler.addin` | `%APPDATA%\Autodesk\Revit\Addins\2024\RevitModeler.addin` |
+| `build/RevitModeler.dll` | `%APPDATA%\Autodesk\Revit\Addins\2024\ClaudeRevitModeler\RevitModeler.dll` |
+| `build/RevitModeler-ClaudeDesktop.mcpb` | Claude Desktop's extension installer |
 
 ## 3. Install the Revit add-in
 
