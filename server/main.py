@@ -17,6 +17,7 @@ VERSIONS = {'2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'}
 
 def check(schema, value, path):
     kind = schema.get('type')
+
     if not kind and 'anyOf' in schema:
         for option in schema['anyOf']:
             candidate = option['type']
@@ -25,8 +26,10 @@ def check(schema, value, path):
                 (candidate == 'number' and type(value) in (float, int))):
                 return check(option, value, path)
         raise ValueError(path + ' has the wrong value type.')
+    
     if 'enum' in schema and value not in schema['enum']:
         raise ValueError(path + ' must be one of ' + ', '.join(schema['enum']))
+    
     if kind == 'object':
         if not isinstance(value, dict):
             raise ValueError(path + ' must be an object.')
@@ -42,11 +45,13 @@ def check(schema, value, path):
             check(properties[key], entry, path + '.' + key)
         if 'anyOf' in schema and not any(all(k in value for k in option['required']) for option in schema['anyOf']):
             raise ValueError(path + ' requires one of ' + ' or '.join(', '.join(o['required']) for o in schema['anyOf']) + '.')
+
     elif kind == 'array':
         if not isinstance(value, list) or len(value) < schema.get('minItems', 0) or len(value) > schema.get('maxItems', float('inf')):
             raise ValueError(path + ' has an invalid number of coordinates or vertices.')
         for i, entry in enumerate(value):
             check(schema['items'], entry, path + '[' + str(i) + ']')
+
     elif kind in ('number', 'integer'):
         if type(value) not in ((int,) if kind == 'integer' else (int, float)) or not math.isfinite(value):
             raise ValueError(path + ' must be a finite ' + kind + '.')
@@ -56,9 +61,11 @@ def check(schema, value, path):
             'exclusiveMinimum' in schema and value <= schema['exclusiveMinimum'] or
             'maximum' in schema and value > schema['maximum']):
             raise ValueError(path + ' is outside the advertised range.')
+        
     elif kind == 'boolean':
         if type(value) is not bool:
             raise ValueError(path + ' must be a boolean.')
+        
     elif kind == 'string':
         if (not isinstance(value, str) or len(value.strip()) < schema.get('minLength', 0) or
             len(value) > schema.get('maxLength', float('inf')) or
@@ -66,15 +73,19 @@ def check(schema, value, path):
             raise ValueError(path + ' must be a valid string.')
 
 
+
 def profile_check(points):
     if len({tuple(p) for p in points}) != len(points):
         raise ValueError('Polygon vertices must be distinct. Closure is automatic.')
+    
     def turn(a, b, c):
         return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+    
     def intersects(a, b, c, d):
         if any(max(a[i], b[i]) < min(c[i], d[i]) or max(c[i], d[i]) < min(a[i], b[i]) for i in (0, 1)):
             return False
         return turn(a,b,c)*turn(a,b,d) <= 0 and turn(c,d,a)*turn(c,d,b) <= 0
+    
     n = len(points)
     for i in range(n):
         a,b,c = points[i],points[(i+1)%n],points[(i+2)%n]
@@ -87,11 +98,14 @@ def profile_check(points):
                 raise ValueError('Polygon edges must not intersect.')
 
 
+
 def validate(name, arguments):
     definition = BY_NAME.get(name)
+
     if definition is None:
         raise ValueError('Unknown modeling tool: ' + str(name))
     check(definition['inputSchema'], arguments, 'arguments')
+
     if name == 'set_view_range':
         for plane_name, plane in arguments['range'].items():
             if plane['level_id'] == 'unlimited':
@@ -102,30 +116,40 @@ def validate(name, arguments):
             plane_name: {key: arguments['range'][plane_name][key] for key in ('level_id', 'offset_m')}
             for plane_name in definition['inputSchema']['properties']['range']['properties']
             if plane_name in arguments['range']}}
+        
     if name == 'open_plan_region_editor':
         if (arguments['action'] == 'edit') != ('region_id' in arguments):
             raise ValueError('Use action create without region_id, or action edit with region_id.')
+        
     if 'profile_m' in arguments:
         profile_check(arguments['profile_m'])
+
     if 'wall_ids' in arguments and arguments['wall_ids'][0] == arguments['wall_ids'][1]:
         raise ValueError('Choose two distinct walls.')
+    
     if name in ('create_wall_dimension','create_reference_dimension') and arguments['baseline_start_m'] == arguments['baseline_end_m']:
         raise ValueError('The dimension baseline must have length.')
+    
     if name == 'create_reference_dimension' and arguments['references'][0] == arguments['references'][1]:
         raise ValueError('Use two distinct references.')
+    
     if name in ('create_wall','draw_wall') and math.dist(arguments['start_m'], arguments['end_m']) < 0.05:
         raise ValueError('Wall length must be at least 50 mm.')
+    
     if 'min_text_size_mm' in arguments and 'text_size_mm' in arguments:
         if arguments['min_text_size_mm'] > arguments['text_size_mm']:
             raise ValueError('min_text_size_mm cannot exceed text_size_mm.')
+        
     if 'min_text_size_mm' in arguments or 'fallback_type_id' in arguments:
         exact_default = 'tag_xy_m' in arguments or 'note_xy_m' in arguments
         if arguments.get('placement', 'exact' if exact_default else 'auto') == 'exact':
             raise ValueError('Size fallbacks require automatic placement.')
+        
     if name == 'layout_annotations':
         if any(k in arguments for k in ('text_size_mm', 'min_text_size_mm')) and any(
                 k in arguments for k in ('annotation_type_id', 'fallback_type_id')):
             raise ValueError('Choose text height for notes or compatible family types for tags and symbols.')
+        
     symbol = name == 'create_annotation_tag' and arguments.get('mode') == 'annotation_symbol'
     if name == 'create_text_note' or symbol:
         xy_key = 'tag_xy_m' if symbol else 'note_xy_m'
@@ -133,6 +157,7 @@ def validate(name, arguments):
             raise ValueError('Supply either anchor_element_id or ' + xy_key + '.')
         if 'link_instance_id' in arguments and 'anchor_element_id' not in arguments:
             raise ValueError('A linked placement anchor requires anchor_element_id.')
+        
     if name == 'create_annotation_tag':
         if arguments.get('mode', 'element_tag') == 'element_tag':
             if 'element_id' not in arguments:
