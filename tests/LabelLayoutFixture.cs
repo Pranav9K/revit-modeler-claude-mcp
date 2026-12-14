@@ -33,6 +33,21 @@ class LabelLayoutFixture
         Check(tray.Intersects(new LabelBox(9,10,11,12)), "Reject a tag on the tray");
         Check(tray.Intersects(new LabelBox(-1,-1,0,0)), "Include the end of a tray");
 
+        // A row of supports crosses a tray. Label heads can have different
+        // widths and insertion points but their lower edges should line up.
+        var horizontalTray = new LabelStroke(0, 10, 100, 10, 2);
+        foreach (var x in new[] { 20, 40, 60, 80 })
+        {
+            var support = new LabelBox(x, 3, x + 1, 14);
+            var label = new LabelBox(1, -4, 5 + x / 20, -2);
+            var shift = label.ShiftBesideSupport(support, 1);
+            var placed = label.Shift(shift[0], shift[1]);
+            Check(Math.Abs(support.Left - placed.Right - 1) < 1e-5, "One printed mm left of each support");
+            Check(placed.Bottom == support.Bottom, "Align the measured lower edges");
+            Check(!placed.Expand(1).Overlaps(support), "Accept the preferred position at the clearance limit");
+            Check(!horizontalTray.Intersects(placed.Expand(1)), "Keep the label clear of the tray");
+        }
+
         var crop = new[] { new double[] {-8,-8}, new double[] {8,-8}, new double[] {8,8},
             new double[] {1,8}, new double[] {1,0}, new double[] {-1,0},
             new double[] {-1,8}, new double[] {-8,8} };

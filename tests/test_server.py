@@ -16,7 +16,7 @@ spec.loader.exec_module(server)
 
 class ServerTests(unittest.TestCase):
     def test_catalog_and_validation(self):
-        self.assertEqual(len(server.TOOLS), 59)
+        self.assertEqual(len(server.TOOLS), 71)
         self.assertEqual(len(server.BY_NAME), len(server.TOOLS))
         create = {'document_id':'doc','operation_id':'create-1','name':'Paint',
                   'color_rgb':[12,34,56],'transparency':0}
@@ -34,6 +34,82 @@ class ServerTests(unittest.TestCase):
                 'level':'Level 1','name':'X','profile_m':[[0,0],[1,1],[0,1],[1,0]],
                 'base_offset_m':0,'height_m':2})
         self.assertEqual(server.validate('get_levels',{'units':'m'}),{'units':'m'})
+
+    def test_structural_framing_contract(self):
+        context = {'document_id': 'doc'}
+        self.assertEqual(server.validate('get_structural_framing_types', context), context)
+        member = {**context, 'operation_id': 'framing-1', 'level': 'Level 2', 'type_id': '302',
+                  'start_m': [0, 0, 4], 'end_m': [6, 0, 5]}
+        for tool in ('create_structural_beam', 'create_structural_brace'):
+            self.assertEqual(server.validate(tool, member), member)
+            rotated = {**member, 'rotation_deg': -30}
+            self.assertEqual(server.validate(tool, rotated), rotated)
+            for changes in ({'end_m': member['start_m']}, {'start_m': [0, 1]}, {'type_id': '0'},
+                            {'type_id': 302}, {'end_m': [6, 0, float('inf')]}, {'rotation_deg': 361}):
+                with self.subTest(tool=tool, changes=changes), self.assertRaises(ValueError):
+                    server.validate(tool, {**member, **changes})
+
+    def test_electrical_routing_contract(self):
+        context = {'document_id': 'doc'}
+        self.assertEqual(server.validate('get_electrical_routing_catalog', context), context)
+        route = {**context, 'operation_id': 'run', 'level': 'Level 1', 'type_id': '123',
+                 'path_m': [[0, 0, 3], [4, 0, 3], [4, 2, 3]]}
+        tray = {**route, 'width_mm': 300, 'height_mm': 75}
+        conduit = {**route, 'diameter_mm': 25, 'path_m': [[0, 0, 2], [0, 0, 5]]}
+        self.assertEqual(server.validate('create_cable_tray_run', tray), tray)
+        self.assertEqual(server.validate('create_conduit_run', conduit), conduit)
+        for changes in [
+                {'type_id': '0'}, {'width_mm': 0}, {'height_mm': -1}, {'diameter_mm': 32},
+                {'path_m': [[0, 0], [1, 2]]}, {'path_m': [[0, 0, 0]] * 33},
+                {'path_m': [[0, 0, 0], [0, 0.002, 0]]}, {'path_m': [[0, 0, 0], [0, 0, 0]]},
+                {'path_m': [[0, 0, 0], [2, 1, 0], [4, 2, 0]]},
+                {'path_m': [[0, 0, 0], [2, 1, 0], [0, 0, 0]]}]:
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                server.validate('create_cable_tray_run', {**tray, **changes})
+        with self.assertRaises(ValueError):
+            server.validate('create_conduit_run', {**conduit, 'diameter_mm': -1})
+
+    def test_axial_solid_contract(self):
+        axis = {'document_id': 'doc', 'operation_id': 'shape-1', 'name': 'Test',
+                'start_m': [0, 0, 2], 'end_m': [3, 0, 6]}
+        prism = {**axis, 'profile_m': [[0, 0], [0.2, 0], [0.2, 0.3], [0, 0.3]], 'roll_deg': 90}
+        self.assertEqual(server.validate('create_prismatic_member', prism), prism)
+        for start, end in [(0.2, 0.2), (0.2, 0.1), (0, 0.2), (0.2, 0)]:
+            shape = {**axis, 'start_radius_m': start, 'end_radius_m': end}
+            self.assertEqual(server.validate('create_round_solid', shape), shape)
+        for tool, args in [
+                ('create_prismatic_member', {**prism, 'start_m': axis['end_m']}),
+                ('create_prismatic_member', {**prism, 'profile_m': [[0, 0], [1, 1], [0, 1], [1, 0]]}),
+                ('create_prismatic_member', {**prism, 'end_m': [1, 2]}),
+                ('create_prismatic_member', {**prism, 'roll_deg': float('nan')}),
+                ('create_round_solid', {**shape, 'end_m': axis['start_m']}),
+                ('create_round_solid', {**shape, 'start_radius_m': 0, 'end_radius_m': 0}),
+                ('create_round_solid', {**shape, 'end_radius_m': -1})]:
+            with self.subTest(tool=tool, args=args), self.assertRaises(ValueError):
+                server.validate(tool, args)
+
+    def test_inspection_contract(self):
+        query = {'family': 'SUPPORT TYPE-4', 'parameter': 'SUPPORT_TAG', 'is_empty': True,
+                 'parameters': ['Tray Height'], 'after_id': 123, 'limit': 200}
+        for name, args in (
+                ('query_elements', query),
+                ('query_elements', {'parameter': 'SUPPORT_TAG', 'is_empty': False}),
+                ('query_elements', {'parameter': 'SUPPORT_TAG', 'value': 'S44'}),
+                ('get_bulk_parameters', {'element_ids': [123, 456], 'parameters': ['SUPPORT_TAG']}),
+                ('get_element_grid_locations', {'element_ids': [123, 456]}),
+                ('get_view_tags', {}), ('get_view_tags', {'view_id': 99, 'limit': 500})):
+            self.assertTrue(server.BY_NAME[name]['annotations']['readOnlyHint'])
+            self.assertEqual(server.validate(name, args), args)
+        for name, args in (
+                ('query_elements', {'parameter': 'Mark'}), ('query_elements', {'is_empty': True}),
+                ('query_elements', {'value': 'S44'}), ('query_elements', {**query, 'value': ''}),
+                ('query_elements', {**query, 'is_empty': 1}), ('query_elements', {**query, 'after_id': -1}),
+                ('get_bulk_parameters', {'element_ids': [1], 'parameters': []}),
+                ('get_bulk_parameters', {'element_ids': [1], 'parameters': ['  ']}),
+                ('get_element_grid_locations', {'element_ids': [1] * 501}),
+                ('get_view_tags', {'view_id': 0}), ('get_view_tags', {'limit': 501})):
+            with self.subTest(tool=name, arguments=args), self.assertRaises(ValueError):
+                server.validate(name, args)
 
     def test_linked_room_and_spot_elevation_contract(self):
         room_query = {'document_id': 'host', 'query': 'Control Protection',
@@ -76,8 +152,11 @@ class ServerTests(unittest.TestCase):
                   'text_parameter_name': 'Label', 'text': 'CCTV ROOM'}
         self.assertEqual(server.validate('create_annotation_tag', tag), tag)
         self.assertEqual(server.validate('create_annotation_tag', auto_tag), auto_tag)
+        support = {**auto_tag, 'support_layout': True}
+        del support['leader_anchor_xy_m']
+        self.assertEqual(server.validate('create_annotation_tag', support), support)
         self.assertEqual(server.validate('create_annotation_tag', symbol), symbol)
-        for args in (placement, {**tag, 'text': 'CCTV ROOM'},
+        for args in (placement, {**tag, 'text': 'CCTV ROOM'}, {**symbol, 'support_layout': True},
                      {**placement, 'mode': 'annotation_symbol'},
                      {key: value for key, value in symbol.items() if key != 'tag_xy_m'},
                      {**symbol, 'element_id': '456'},
@@ -92,6 +171,7 @@ class ServerTests(unittest.TestCase):
         symbol = {**base, 'mode': 'annotation_symbol', 'tag_type_id': '4',
                   'anchor_element_id': '2', 'link_instance_id': '3', 'fallback_type_id': '8'}
         valid = [('create_text_note', note), ('create_annotation_tag', symbol),
+                 ('layout_annotations', {**base, 'annotation_ids': ['5'], 'support_layout': True}),
                  ('layout_annotations', edit), ('annotate_element_dimensions', {**base, 'element_id': '2'}),
                  ('get_annotation_size_options', {'document_id': 'doc', 'view_id': '1', 'annotation_id': '5'}),
                  ('layout_annotations', {**base, 'annotation_ids': ['5'], 'annotation_type_id': '8'}),
@@ -110,6 +190,27 @@ class ServerTests(unittest.TestCase):
         for name, args in invalid:
             with self.subTest(name=name, args=args), self.assertRaises(ValueError):
                 server.validate(name, args)
+
+    def test_text_note_styles(self):
+        base = {'document_id': 'doc', 'view_id': '1', 'operation_id': 'note', 'text': 'Tray A\r\nTray B'}
+        for fields in [
+            {'note_style': 'support_label', 'anchor_element_id': '2', 'link_instance_id': '3'},
+            {'note_style': 'plain', 'anchor_element_id': '2'},
+            {'note_style': 'tray_callout', 'anchor_element_id': '2', 'note_xy_m': [4, 5]},
+            {'note_style': 'tray_callout', 'anchor_element_id': '2', 'link_instance_id': '3'},
+            {'leader_end_xy_m': [4, 5], 'text_size_mm': 3, 'min_text_size_mm': 2},
+            {'leader_end_xy_m': [4, 5], 'note_xy_m': [1, 5]},
+        ]:
+            args = {**base, **fields}
+            self.assertEqual(server.validate('create_text_note', args), args)
+        for fields in [
+            {'note_style': 'tray_callout', 'note_xy_m': [4, 5]},
+            {'note_style': 'support_label', 'leader_end_xy_m': [4, 5]},
+            {'note_style': 'plain', 'anchor_element_id': '2', 'note_xy_m': [4, 5]},
+            {'leader_end_xy_m': [4, 5], 'text': 'A\r\n\r\nB'},
+        ]:
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                server.validate('create_text_note', {**base, **fields})
 
     @unittest.skipUnless(os.name == 'nt', 'Windows C# compiler')
     def test_label_footprint_search(self):

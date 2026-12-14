@@ -9,7 +9,7 @@ using Autodesk.Revit.UI;
 
 namespace RevitModeler
 {
-    internal sealed class ModelCommands
+    internal sealed partial class ModelCommands
     {
         const string Owner = "Pranav.RevitModeler";
         const string ReadableNoteTypeName = "Revit MCP - Clear annotation 2.5 mm";
@@ -66,7 +66,7 @@ namespace RevitModeler
                 return new {
                     document_id = documentId, title = doc.Title, can_edit = !doc.IsFamilyDocument && !doc.IsReadOnly && !doc.IsModifiable,
                     selection = app.ActiveUIDocument.Selection.GetElementIds().Take(100).Select(doc.GetElement).Select(e => new {
-                        id = Id(e), name = e.Name, can_reshape = e is DirectShape && ((DirectShape)e).ApplicationId == Owner
+                        id = Id(e), name = e.Name, can_reshape = CanReshapeExtrusion(e as DirectShape)
                     }).ToArray(),
                     levels = Elements<Level>(doc).OrderBy(l => l.ProjectElevation).Select(l => new {
                         id = Id(l), name = l.Name, elevation_m = UnitUtils.ConvertFromInternalUnits(l.ProjectElevation, UnitTypeId.Meters)
@@ -80,6 +80,8 @@ namespace RevitModeler
                 };
             if (Str(args, "document_id") != documentId) throw new InvalidOperationException("The active project changed. Read the model context again.");
             if (tool == "get_draw_catalog") return DrawCommands.Catalog(doc);
+            if (tool == "get_electrical_routing_catalog") return ElectricalRoutingCatalog(doc);
+            if (tool == "get_structural_framing_types") return FramingTypes(doc);
             if (tool == "get_view_range") return ViewRangeCommands.Get(doc, args);
             if (tool == "get_annotation_size_options") return AnnotationEdits.Sizes(doc, FloorPlan(doc, args), args);
             if (tool == "get_plan_regions") return ViewRangeCommands.Regions(doc, args);
@@ -150,6 +152,8 @@ namespace RevitModeler
                 case "create_annotation_tag": return AnnotationTagCommands.Create(doc, FloorPlan(doc, args), args);
                 case "create_material": return MaterialCommands.Create(doc, args);
                 case "assign_material": return MaterialCommands.Assign(doc, args);
+                case "create_prismatic_member":
+                case "create_round_solid": return CreateAxialSolid(doc, tool, args);
             }
 
             string levelName = Str(args, "level");
@@ -157,6 +161,10 @@ namespace RevitModeler
             if (level == null) throw new ArgumentException("Level not found: " + levelName);
             switch (tool)
             {
+                case "create_structural_beam":
+                case "create_structural_brace": return PlaceFraming(doc, level, tool, args);
+                case "create_cable_tray_run":
+                case "create_conduit_run": return CreateElectricalRun(doc, level, tool, args);
                 case "create_wall":
                 case "draw_wall":
                 case "create_rectangular_room": return BuildWalls(doc, level, args, tool == "create_rectangular_room");
@@ -303,10 +311,24 @@ namespace RevitModeler
                 throw new ArgumentException("Supply text between 1 and 2000 characters.");
             var typeId = ReadableNoteType(doc);
             double elevation = view.GenLevel == null ? 0 : view.GenLevel.ProjectElevation;
-            var xy = AnnotationTagCommands.Anchor(doc, view, args, "note_xy_m", elevation);
+            RevitLinkInstance link = null;
+            var anchor = args.ContainsKey("anchor_element_id") ? AnnotationTagCommands.AnchorElement(doc, view, args, out link) : null;
+            var anchorPoint = anchor == null ? null : AnnotationTagCommands.TargetPoint(anchor, view, link, elevation);
+            var xy = args.ContainsKey("note_xy_m") ? Point(args["note_xy_m"], elevation) : anchorPoint;
+            string style = TextNoteStyles.Purpose(anchor, args);
+            if (style == "tray_callout")
+            {
+                var end = args.ContainsKey("leader_end_xy_m") ? Point(args["leader_end_xy_m"], elevation) : anchorPoint;
+                if (end == null) throw new ArgumentException("A tray callout needs a visible anchor or leader_end_xy_m.");
+                return TextNoteStyles.CreateCallout(doc, view, args, value, typeId, xy ?? end, end);
+            }
+            bool besideSupport = style == "support_label" && anchor != null && AnnotationEdits.Automatic(args, true);
+            if (style == "support_label") typeId = TextNoteStyles.NoteType(doc, typeId, false).Id;
+            var scene = besideSupport ? new AnnotationLayout(doc, view) : null;
+            LabelBox? support = besideSupport ? scene.SupportBounds(anchor, link) : (LabelBox?)null;
             var note = PlaceNote(doc, view, xy, value, typeId, false);
-            var layout = AnnotationEdits.Arrange(doc, view, args, note, !args.ContainsKey("note_xy_m"));
-            return new { text_note_id = Id(note), view_id = Id(view), text = value, layout };
+            var layout = AnnotationEdits.Arrange(doc, view, args, note, !args.ContainsKey("note_xy_m"), scene: scene, support: support);
+            return new { text_note_id = Id(note), view_id = Id(view), text = value, note_style = style, layout };
         }
 
         static object CreateRoomTag(Document doc, ViewPlan view, Dictionary<string, object> args)
@@ -595,22 +617,29 @@ namespace RevitModeler
             for (int i = 0; i < points.Length; i++)
                 loop.Append(Line.CreateBound(points[i], points[(i + 1) % points.Length]));
             var solid = GeometryCreationUtilities.CreateExtrusionGeometry(new[] { loop }, XYZ.BasisZ, Dimension(args, "height_m"));
-            DirectShape shape;
-            if (replace)
-            {
-                long id;
-                if (!long.TryParse(Str(args, "element_id"), NumberStyles.None, Invariant, out id) || id <= 0)
-                    throw new ArgumentException("Invalid element ID.");
-                shape = doc.GetElement(new ElementId(id)) as DirectShape;
-                if (shape == null || shape.ApplicationId != Owner) throw new ArgumentException("Select an extrusion created by this modeler in this project.");
-            }
-            else
-            {
-                shape = DirectShape.CreateElement(doc, new ElementId(BuiltInCategory.OST_GenericModel));
-                shape.ApplicationId = Owner;
-                shape.ApplicationDataId = Guid.NewGuid().ToString("N");
-                shape.Name = Str(args, "name");
-            }
+            if (!replace) return NewSolid(doc, args, solid, "");
+            var shape = GetById(doc, Str(args, "element_id")) as DirectShape;
+            if (!CanReshapeExtrusion(shape)) throw new ArgumentException("Select an extrusion created by this modeler in this project.");
+            return SetSolid(shape, solid);
+        }
+
+        static bool CanReshapeExtrusion(DirectShape shape)
+        {
+            return shape != null && shape.ApplicationId == Owner &&
+                !(shape.ApplicationDataId ?? "").StartsWith("axial:", StringComparison.Ordinal);
+        }
+
+        static object NewSolid(Document doc, Dictionary<string, object> args, Solid solid, string dataPrefix)
+        {
+            var shape = DirectShape.CreateElement(doc, new ElementId(BuiltInCategory.OST_GenericModel));
+            shape.ApplicationId = Owner;
+            shape.ApplicationDataId = dataPrefix + Guid.NewGuid().ToString("N");
+            shape.Name = Str(args, "name");
+            return SetSolid(shape, solid);
+        }
+
+        static object SetSolid(DirectShape shape, Solid solid)
+        {
             shape.SetShape(new GeometryObject[] { solid });
             return new { element_id = Id(shape), name = shape.Name, volume_m3 = UnitUtils.ConvertFromInternalUnits(solid.Volume, UnitTypeId.CubicMeters) };
         }

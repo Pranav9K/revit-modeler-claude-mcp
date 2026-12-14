@@ -1,14 +1,15 @@
 """Destructive acceptance test for an open, disposable Revit 2024 project."""
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
 import uuid
 
 
-if len(sys.argv) != 3:
-    raise SystemExit('Usage: py -3 tests/live_smoke.py "Open test project title" "Level 1"')
-title, level = sys.argv[1:]
+if len(sys.argv) not in (3, 4) or (len(sys.argv) == 4 and sys.argv[3] not in ('--electrical', '--framing')):
+    raise SystemExit('Usage: py -3 tests/live_smoke.py "Open test project title" "Level 1" [--electrical | --framing]')
+title, level = sys.argv[1:3]
 process = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parents[1] / 'server' / 'main.py')],
     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding='utf-8')
 counter = 0
@@ -29,11 +30,67 @@ def call(name, args):
 def op():
     return str(uuid.uuid4())
 
+def framing_smoke(context):
+    doc = {'document_id': context['document_id']}
+    types = call('get_structural_framing_types', doc)
+    assert types, 'Load a curve-driven Structural Framing family in the disposable project.'
+    reference = next(item for item in context['levels'] if item['name'] == level)
+    z = reference['elevation_m']
+    for role, start, end in [('Beam', [10, 10, z+3], [16, 10, z+4]),
+                             ('Brace', [10, 14, z+3], [14, 14, z])]:
+        args = {**doc, 'operation_id': op(), 'level': level, 'type_id': types[0]['id'],
+                'start_m': start, 'end_m': end}
+        if role == 'Beam':
+            args['rotation_deg'] = 15
+        tool = 'create_structural_' + role.lower()
+        result = call(tool, args)
+        assert result['committed'] and call(tool, args) == result
+        placed = result['elements']
+        assert placed['role'] == role and placed['type_id'] == args['type_id'] and placed['level_id'] == reference['id']
+        assert abs(placed['length_m'] - math.dist(start, end)) < 0.0002
+        assert any(math.dist(a, start) < 0.0001 and math.dist(b, end) < 0.0001
+                   for a, b in ((placed['start_m'], placed['end_m']), (placed['end_m'], placed['start_m'])))
+        if 'rotation_deg' in args:
+            assert abs(math.remainder(placed['rotation_deg'] - args['rotation_deg'], 360)) < 0.0001
+        element = call('get_element', {'elementId': int(placed['element_id'])})
+        assert element['typeId'] == int(args['type_id'])
+    print('Native beam and brace placement, section rotation, endpoint elevations and replay verified.')
+
+def electrical_smoke(context):
+    doc = {'document_id': context['document_id']}
+    catalog = call('get_electrical_routing_catalog', doc)
+    tray = next(t for t in catalog['cable_tray_types'] if t['with_fittings'])
+    diameters = {s['standard']: s['trade_diameters_mm'] for s in catalog['conduit_standards']}
+    conduit = next(t for t in catalog['conduit_types'] if t['with_fittings'] and diameters.get(t['standard']))
+    tray_size = min(catalog['tray_sizes_mm'], key=lambda mm: abs(mm - 100))
+    diameter = min(diameters[conduit['standard']], key=lambda mm: abs(mm - 25))
+    z = next(l['elevation_m'] for l in context['levels'] if l['name'] == level) + 3
+    for tool, type_id, sizes, end in [
+            ('create_cable_tray_run', tray['id'], {'width_mm': tray_size, 'height_mm': tray_size}, [35, 5, z]),
+            ('create_conduit_run', conduit['id'], {'diameter_mm': diameter}, [35, 0, z+5])]:
+        offset = 5 if tool == 'create_conduit_run' else 0
+        path = [[30, offset, z], [35, offset, z], [end[0], end[1] + offset, end[2]]]
+        args = {**doc, **sizes, 'operation_id': op(), 'type_id': type_id, 'level': level, 'path_m': path}
+        result = call(tool, args)
+        assert result['committed'] and call(tool, args) == result
+        receipt = result['elements']
+        legs = receipt['segments']
+        assert receipt['type_id'] == type_id and len(legs) == 2 and len(receipt['elbow_ids']) == 1
+        for leg, endpoint in [(legs[0], path[0]), (legs[-1], path[-1])]:
+            assert leg['length_m'] > 0 and min(math.dist(endpoint, leg[key]) for key in ('start_m', 'end_m')) < 1e-5
+    print('Native cable tray and conduit runs, elbows, endpoints and replay verified.')
+
 try:
     rpc('initialize',{'protocolVersion':'2025-11-25'})
     context = call('get_model_context',{})
     assert context['title'] == title and context['can_edit']
     assert any(item['name'] == level for item in context['levels'])
+    if sys.argv[3:] == ['--electrical']:
+        electrical_smoke(context)
+        raise SystemExit(0)
+    if sys.argv[3:] == ['--framing']:
+        framing_smoke(context)
+        raise SystemExit(0)
     base = {'document_id':context['document_id'],'level':level}
     room_args = {**base,'operation_id':op(),'origin_m':[0,0],'width_m':5,'depth_m':4,
                  'thickness_mm':200,'height_m':3,'name':'Modeler smoke test'}
@@ -89,6 +146,19 @@ try:
         return any(a['max_m'][i] < b['min_m'][i] or b['max_m'][i] < a['min_m'][i] for i in (0,1))
     original_note = note_bounds(note_id)
     assert separate(original_note, note_bounds(second_id))
+    callout_args = {**view, 'operation_id': op(), 'note_style': 'tray_callout', 'note_xy_m': [22, 8],
+                    'leader_end_xy_m': [24, 7], 'text': 'Tray A\nTray B\nTray C'}
+    callout = call('create_text_note', callout_args)['elements']
+    assert call('create_text_note', callout_args)['elements'] == callout
+    rows = callout['text_note_ids']
+    assert len(set(rows)) == 3 and callout['leader_note_id'] == rows[1]
+    first, last = note_bounds(rows[0]), note_bounds(rows[-1])
+    assert first['min_m'][1] > last['max_m'][1]
+    assert all(abs(first[k][0] - last[k][0]) < 1e-4 for k in ('min_m', 'max_m'))
+    support_note = call('create_text_note', {**view, 'operation_id': op(), 'note_style': 'support_label',
+                        'anchor_element_id': rows[0], 'text': 'S44'})['elements']
+    label = note_bounds(support_note['text_note_id'])
+    assert label['max_m'][0] < first['min_m'][0] and abs(label['min_m'][1] - first['min_m'][1]) < 1e-4
     original_style = call('get_annotation_size_options', {**view, 'annotation_id': note_id})
     for height in (3.5, 1.5):
         resized = call('layout_annotations', {**view, 'operation_id': op(), 'annotation_ids': [second_id],
@@ -115,6 +185,48 @@ try:
         'element_id':created['elements']['element_id']})
     assert changed['elements']['element_id']==created['elements']['element_id']
     assert abs(changed['elements']['volume_m3']-4)<1e-5
+
+    axis = {'document_id': base['document_id'], 'start_m': [20, 0, 0], 'end_m': [23, 0, 4]}
+    member = {**axis, 'name': 'Sloped member', 'operation_id': op(), 'roll_deg': 90,
+              'profile_m': [[-0.2, -0.1], [0.2, -0.1], [0.2, 0.1], [-0.2, 0.1]]}
+    prism = call('create_prismatic_member', member)
+    assert prism['committed'] and call('create_prismatic_member', member) == prism
+    assert abs(prism['elements']['volume_m3'] - 0.4) < 1e-6
+    bounds = call('measure_element', {'document_id': base['document_id'], 'element_id': prism['elements']['element_id']})
+    for key, expected in [('min_m', [19.84, -0.1, -0.12]), ('max_m', [23.16, 0.1, 4.12])]:
+        assert all(abs(a - b) < 1e-5 for a, b in zip(bounds[key], expected))
+    for r0, r1 in [(0.2, 0.2), (0.2, 0.1), (0, 0.2), (0.2, 0)]:
+        rounded = call('create_round_solid', {**axis, 'name': 'Round solid', 'operation_id': op(),
+                       'start_radius_m': r0, 'end_radius_m': r1})
+        expected = 5 * math.pi * (r0*r0 + r0*r1 + r1*r1) / 3
+        assert rounded['committed'] and abs(rounded['elements']['volume_m3'] - expected) < 1e-5
+    room_id = int(room['elements']['room_id'])
+    room_query = {'category': 'Rooms', 'after_id': room_id - 1, 'limit': 1,
+                  'parameter': 'Name', 'value': 'Modeler smoke test', 'parameters': ['Name']}
+    result = call('query_elements', room_query)['rows'][0]
+    assert result['id'] == room_id and result['level'] == level
+    assert result['parameters']['Name'] == 'Modeler smoke test'
+    absent = 'Modeler missing ' + op()
+    assert not call('query_elements', {'category': 'Rooms', 'parameter': absent, 'is_empty': True})['rows']
+    values = call('get_bulk_parameters', {'element_ids': [room_id, int(walls[0])], 'parameters': ['Name', absent]})
+    assert [r['id'] for r in values] == [room_id, int(walls[0])]
+    assert values[0]['parameters'] == result['parameters'] and absent not in values[1]['parameters']
+
+    tag_id = int(tag['elements']['room_tag_id'])
+    existing = call('get_view_tags', {'view_id': int(plan['id']), 'after_id': tag_id - 1, 'limit': 1})['rows'][0]
+    assert existing['id'] == tag_id and existing['text'] and len(existing['head_xyz_m']) == 3
+    assert existing['targets'] == [{'element_id': room_id}]
+
+    x, y = result['xyz_m'][:2]
+    grid_ids = call('create_grids', {'units': 'm', 'grids': [
+        {'x1': x - 0.01, 'y1': y + 1, 'x2': x - 0.01, 'y2': y - 1},
+        {'x1': x - 1, 'y1': y + 0.02, 'x2': x + 1, 'y2': y + 0.02}]})['elementIds']
+    geometry = [g for g in call('get_grids', {}) if g['id'] in grid_ids]
+    assert len(geometry) == 2 and all(g['kind'] == 'line' and len(g['end_xyz_m']) == 3 for g in geometry)
+    location = call('get_element_grid_locations', {'element_ids': [room_id]})[0]
+    offsets = {g['id']: g['offset_m'] for g in location['grids']}
+    assert abs(offsets[grid_ids[0]] - 0.01) < 1e-7 and abs(offsets[grid_ids[1]] + 0.02) < 1e-7
+    print('Parameter query, bulk read, grid offsets and view tag readback verified.')
     print('Revit room, view range, plan region listing, annotations, dimensions, extrusion and replay verified.')
 finally:
     process.stdin.close()

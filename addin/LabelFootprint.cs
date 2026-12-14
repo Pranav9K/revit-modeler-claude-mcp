@@ -24,6 +24,13 @@ namespace RevitModeler
             return new LabelBox(Left - gap, Bottom - gap, Right + gap, Top + gap);
         }
 
+        internal double[] ShiftBesideSupport(LabelBox support, double gap)
+        {
+            // Align the measured bottom edges. Leave a numerical margin because
+            // touching a padded obstacle counts as an overlap.
+            return new[] { support.Left - Right - gap * (1 + 1e-6), support.Bottom - Bottom };
+        }
+
         internal bool Overlaps(LabelBox other)
         {
             return Left <= other.Right && Right >= other.Left && Bottom <= other.Top && Top >= other.Bottom;

@@ -50,7 +50,7 @@ namespace RevitModeler
         {
             return symbol.Category != null && categories.Any(c => symbol.Category.Id == new ElementId(c));
         }
-        static double? ParameterLength(Element element, params BuiltInParameter[] names)
+        internal static double? ParameterLength(Element element, params BuiltInParameter[] names)
         {
             foreach (var name in names)
             {

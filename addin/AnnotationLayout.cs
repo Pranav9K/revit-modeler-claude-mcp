@@ -9,6 +9,7 @@ namespace RevitModeler
     internal sealed class NoLabelSpace : InvalidOperationException
     {
         internal NoLabelSpace() : base("No clear label position was found within 32 printed mm. Use a smaller size, a nearby anchor, or exact placement.") { }
+        internal NoLabelSpace(string message) : base(message) { }
     }
 
     internal sealed class AnnotationLayout
@@ -30,6 +31,7 @@ namespace RevitModeler
             BuiltInCategory.OST_PipeCurves, BuiltInCategory.OST_PipeFitting, BuiltInCategory.OST_LightingFixtures,
             BuiltInCategory.OST_ElectricalEquipment, BuiltInCategory.OST_ElectricalFixtures, BuiltInCategory.OST_TelephoneDevices,
             BuiltInCategory.OST_GenericModel, BuiltInCategory.OST_MechanicalEquipment, BuiltInCategory.OST_PlumbingFixtures,
+            BuiltInCategory.OST_FabricationHangers,
             BuiltInCategory.OST_Furniture, BuiltInCategory.OST_DetailComponents, BuiltInCategory.OST_Lines
         };
 
@@ -187,14 +189,42 @@ namespace RevitModeler
             return p => { var local = inverse.OfPoint(p); return room.IsPointInRoom(new XYZ(local.X, local.Y, z)); };
         }
 
-        internal void Place(Element element, Func<XYZ, bool> inRoom, XYZ target)
+        internal LabelBox SupportBounds(Element support, RevitLinkInstance link)
+        {
+            var box = link == null ? support.get_BoundingBox(view) : support.get_BoundingBox(null);
+            var bounds = Bounds(box, link == null ? Transform.Identity : link.GetTotalTransform());
+            if (!bounds.HasValue) throw new ArgumentException("Cannot measure the support in this floor plan.");
+            return bounds.Value;
+        }
+
+        internal double[] CalloutShift(LabelBox frame, XYZ end)
+        {
+            var area = frame.Expand(33 * paperMm);
+            var nearbyStrokes = strokes.Where(s => area.Overlaps(s.Bounds)).ToList();
+            var obstacles = Obstacles(ElementId.InvalidElementId, area, nearbyStrokes);
+            double endX = end.DotProduct(right);
+            var candidates = LabelSearch.Candidates(frame, 2 * paperMm, paperMm, obstacles, (box, dx, dy) =>
+                (endX >= box.Right + paperMm || endX <= box.Left - paperMm) &&
+                (crop.Count == 0 || crop.Any(box.Inside)) &&
+                !nearbyStrokes.Any(s => s.Intersects(box.Expand(paperMm))));
+            var shift = candidates.FirstOrDefault();
+            if (shift == null) throw new NoLabelSpace("No clear position for the complete tray callout within 32 printed mm.");
+            return shift;
+        }
+
+        internal void Place(Element element, Func<XYZ, bool> inRoom, XYZ target, LabelBox? support)
         {
             var start = Position(element);
             var currentBody = HeadBounds(element);
             var preferred = target ?? start;
+            if (support.HasValue)
+            {
+                var shift = currentBody.ShiftBesideSupport(support.Value, paperMm);
+                preferred = start + right * shift[0] + up * shift[1];
+            }
             var delta = preferred - start;
             var body = currentBody.Shift(delta.DotProduct(right), delta.DotProduct(up));
-            var area = body.Expand(33 * paperMm);
+            var area = body.Expand((support.HasValue ? 1 : 33) * paperMm);
             var nearbyStrokes = strokes.Where(s => area.Overlaps(s.Bounds)).ToList();
             var obstacles = Obstacles(element.Id, area, nearbyStrokes);
             var tag = element as IndependentTag;
@@ -216,8 +246,9 @@ namespace RevitModeler
             };
             // Regenerating every rejected guess can stall Revit on a crowded plan.
             // Rank in memory first and verify at most twelve actual placements per size.
-            var candidates = LabelSearch.Candidates(body, 2 * paperMm, paperMm, obstacles, allowed);
-            if (target != null && delta.GetLength() <= 32 * paperMm)
+            var candidates = support.HasValue ? new[] { new double[] { 0, 0 } }
+                : LabelSearch.Candidates(body, 2 * paperMm, paperMm, obstacles, allowed);
+            if (!support.HasValue && target != null && delta.GetLength() <= 32 * paperMm)
             {
                 var padded = currentBody.Expand(paperMm);
                 var stay = new[] { -delta.DotProduct(right), -delta.DotProduct(up) };
@@ -237,6 +268,7 @@ namespace RevitModeler
                 }
                 return;
             }
+            if (support.HasValue) throw new NoLabelSpace("The label does not fit to the left of the support at its lower end.");
             throw new NoLabelSpace();
         }
     }

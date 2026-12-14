@@ -106,6 +106,11 @@ def validate(name, arguments):
         raise ValueError('Unknown modeling tool: ' + str(name))
     check(definition['inputSchema'], arguments, 'arguments')
 
+    if name == 'query_elements':
+        predicates = sum(key in arguments for key in ('value', 'is_empty'))
+        if predicates != int('parameter' in arguments):
+            raise ValueError('A parameter filter requires parameter and exactly one of value or is_empty.')
+
     if name == 'set_view_range':
         for plane_name, plane in arguments['range'].items():
             if plane['level_id'] == 'unlimited':
@@ -123,6 +128,25 @@ def validate(name, arguments):
         
     if 'profile_m' in arguments:
         profile_check(arguments['profile_m'])
+
+    if name in ('create_prismatic_member', 'create_round_solid', 'create_structural_beam', 'create_structural_brace'):
+        if arguments['start_m'] == arguments['end_m']:
+            raise ValueError('The start and end points must define a nonzero 3D axis.')
+    if name == 'create_round_solid' and arguments['start_radius_m'] == arguments['end_radius_m'] == 0:
+        raise ValueError('At least one radius must be positive.')
+
+    if name in ('create_cable_tray_run', 'create_conduit_run'):
+        points = arguments['path_m']
+        previous = None
+        for start, end in zip(points, points[1:]):
+            leg = [b - a for a, b in zip(start, end)]
+            length = math.hypot(*leg)
+            if length < 0.00254:
+                raise ValueError('Every route leg must be at least 2.54 mm long.')
+            direction = [n / length for n in leg]
+            if previous and abs(sum(a*b for a, b in zip(previous, direction))) >= 1 - 1e-12:
+                raise ValueError('Interior route points must form bends. Remove straight or reversing waypoints.')
+            previous = direction
 
     if 'wall_ids' in arguments and arguments['wall_ids'][0] == arguments['wall_ids'][1]:
         raise ValueError('Choose two distinct walls.')
@@ -153,7 +177,16 @@ def validate(name, arguments):
     symbol = name == 'create_annotation_tag' and arguments.get('mode') == 'annotation_symbol'
     if name == 'create_text_note' or symbol:
         xy_key = 'tag_xy_m' if symbol else 'note_xy_m'
-        if (xy_key in arguments) == ('anchor_element_id' in arguments):
+        callout = name == 'create_text_note' and (
+            arguments.get('note_style') == 'tray_callout' or 'leader_end_xy_m' in arguments)
+        if callout:
+            if arguments.get('note_style', 'tray_callout') != 'tray_callout':
+                raise ValueError('A note leader requires tray_callout style.')
+            if 'anchor_element_id' not in arguments and 'leader_end_xy_m' not in arguments:
+                raise ValueError('A tray callout needs an anchor or leader_end_xy_m.')
+            if any(not row.strip() for row in arguments['text'].replace('\r\n', '\n').replace('\r', '\n').split('\n')):
+                raise ValueError('Supply one nonempty line per callout row.')
+        elif (xy_key in arguments) == ('anchor_element_id' in arguments):
             raise ValueError('Supply either anchor_element_id or ' + xy_key + '.')
         if 'link_instance_id' in arguments and 'anchor_element_id' not in arguments:
             raise ValueError('A linked placement anchor requires anchor_element_id.')
@@ -169,6 +202,8 @@ def validate(name, arguments):
         else:
             if 'tag_type_id' not in arguments:
                 raise ValueError('annotation_symbol requires tag_type_id.')
+            if 'support_layout' in arguments:
+                raise ValueError('Support layout applies to element tags.')
             if any(key in arguments for key in ('element_id', 'leader_anchor_xy_m')):
                 raise ValueError('annotation_symbol uses a placement anchor and has no tag leader.')
             if ('text_parameter_name' in arguments) != ('text' in arguments):

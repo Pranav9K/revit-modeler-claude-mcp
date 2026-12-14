@@ -9,11 +9,12 @@ using Autodesk.Revit.UI;
 namespace RevitModeler
 {
     // Commands formerly sent to an unavailable localhost HTTP bridge.
-    internal static class NativeCommands
+    internal static partial class NativeCommands
     {
         static readonly string[] Names = { "ping", "list_commands", "get_document_info", "get_current_view_info",
             "get_current_view_elements", "get_selected_elements", "get_levels", "get_grids", "get_wall_types",
             "get_floor_types", "get_family_types", "get_element", "get_element_parameters", "search_elements",
+            "query_elements", "get_bulk_parameters", "get_element_grid_locations", "get_view_tags",
             "create_walls", "create_floors", "create_levels", "create_grids", "place_family_instances",
             "set_parameters", "delete_elements", "move_elements", "select_elements", "show_message" };
         internal static bool Supports(string name) { return Names.Contains(name); }
@@ -83,7 +84,11 @@ namespace RevitModeler
                 case "get_selected_elements": return app.ActiveUIDocument.Selection.GetElementIds().Select(doc.GetElement).Where(e => e != null).Select(Info).ToArray();
                 case "get_current_view_elements": return Filter(new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType(), args).Select(Info).ToArray();
                 case "get_levels": return new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().OrderBy(l => l.Elevation).Select(l => new { id = l.Id.Value, name = l.Name, elevation = l.Elevation / Scale(args) }).ToArray();
-                case "get_grids": return new FilteredElementCollector(doc).OfClass(typeof(Grid)).Cast<Grid>().Select(g => new { id = g.Id.Value, name = g.Name }).ToArray();
+                case "get_grids": return Grids(doc).Select(GridGeometry).ToArray();
+                case "query_elements": return QueryElements(doc, args);
+                case "get_bulk_parameters": return BulkParameters(doc, args);
+                case "get_element_grid_locations": return GridLocations(doc, args);
+                case "get_view_tags": return ViewTags(doc, view, args);
                 case "get_wall_types": return new FilteredElementCollector(doc).OfClass(typeof(WallType)).Cast<WallType>().Select(t => new { id = t.Id.Value, name = t.Name, familyName = t.FamilyName, kind = t.Kind.ToString(), width = t.Width }).ToArray();
                 case "get_floor_types": return new FilteredElementCollector(doc).OfClass(typeof(FloorType)).Cast<FloorType>().Select(Info).ToArray();
                 case "get_family_types": return Filter(new FilteredElementCollector(doc).OfClass(typeof(FamilySymbol)), args, "search").OfType<FamilySymbol>().Select(t => new { id = t.Id.Value, name = t.Name, familyName = t.FamilyName, category = t.Category == null ? null : t.Category.Name }).ToArray();

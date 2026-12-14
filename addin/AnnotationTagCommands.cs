@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
 
@@ -8,6 +9,19 @@ namespace RevitModeler
 {
     internal static class AnnotationTagCommands
     {
+        internal static bool UseSupportLayout(Element target, Dictionary<string, object> args)
+        {
+            if (args.ContainsKey("support_layout")) return (bool)args["support_layout"];
+            if (target.Category != null && target.Category.Id.Value == (long)BuiltInCategory.OST_FabricationHangers)
+                return true;
+            var instance = target as FamilyInstance;
+            if (instance == null) return false;
+            var names = instance.Symbol.FamilyName + " " + instance.Name;
+            names = Regex.Replace(names, "(?<=[a-z])(?=[A-Z])", " ");
+            return Regex.IsMatch(names, "(?<![a-z])(supports?|hangers?|unistrut)(?![a-z])",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        }
+
         internal static object Create(Document host, ViewPlan view, Dictionary<string, object> args)
         {
             string mode = args.ContainsKey("mode") ? ModelCommands.Str(args, "mode") : "element_tag";
@@ -30,12 +44,19 @@ namespace RevitModeler
         internal static XYZ Anchor(Document host, ViewPlan view, Dictionary<string, object> args, string xyKey, double z)
         {
             if (args.ContainsKey(xyKey)) return ModelCommands.Point(args[xyKey], z);
-            var link = args.ContainsKey("link_instance_id")
+            RevitLinkInstance link;
+            var target = AnchorElement(host, view, args, out link);
+            return TargetPoint(target, view, link, z);
+        }
+
+        internal static Element AnchorElement(Document host, ViewPlan view, Dictionary<string, object> args, out RevitLinkInstance link)
+        {
+            link = args.ContainsKey("link_instance_id")
                 ? LinkedRoomCommands.LinkFromId(host, ModelCommands.Str(args, "link_instance_id")) : null;
             var target = ModelCommands.GetById(link == null ? host : link.GetLinkDocument(), ModelCommands.Str(args, "anchor_element_id"));
             if (!VisibleTarget(host, view, target, link))
                 throw new ArgumentException("Choose an anchor visible in the target floor plan.");
-            return TargetPoint(target, view, link, z);
+            return target;
         }
 
         internal static bool VisibleTarget(Document host, ViewPlan view, Element target, RevitLinkInstance link)
@@ -99,7 +120,9 @@ namespace RevitModeler
             bool auto = AnnotationEdits.Automatic(args, !args.ContainsKey("tag_xy_m"));
             if (auto && !VisibleTarget(host, view, target, link))
                 throw new ArgumentException("The tagged element is outside the target view's visible elements.");
-            bool hasLeader = args.ContainsKey("leader_anchor_xy_m") || auto;
+            bool supportLayout = auto && !args.ContainsKey("tag_xy_m") && !args.ContainsKey("leader_anchor_xy_m")
+                && UseSupportLayout(target, args);
+            bool hasLeader = args.ContainsKey("leader_anchor_xy_m") || (auto && !supportLayout);
             var insertion = args.ContainsKey("leader_anchor_xy_m") ? ModelCommands.Point(args["leader_anchor_xy_m"], tagPoint.Z) : tagPoint;
             IndependentTag tag;
             try
@@ -125,7 +148,9 @@ namespace RevitModeler
                 tag.SetLeaderEnd(reference, insertion);
             }
             if (hasLeader) tag.TagHeadPosition = tagPoint;
-            var layout = AnnotationEdits.Arrange(host, view, args, tag, auto);
+            var scene = supportLayout ? new AnnotationLayout(host, view) : null;
+            LabelBox? support = supportLayout ? scene.SupportBounds(target, link) : (LabelBox?)null;
+            var layout = AnnotationEdits.Arrange(host, view, args, tag, auto, scene: scene, support: support);
             tagPoint = tag.TagHeadPosition;
             return new {
                 tag_id = ModelCommands.Id(tag), view_id = ModelCommands.Id(view),

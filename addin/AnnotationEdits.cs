@@ -20,7 +20,7 @@ namespace RevitModeler
             return UnitUtils.ConvertFromInternalUnits(type.get_Parameter(BuiltInParameter.TEXT_SIZE).AsDouble(), UnitTypeId.Millimeters);
         }
 
-        static TextNoteType SizedType(Document doc, TextNoteType source, double mm)
+        internal static TextNoteType SizedType(Document doc, TextNoteType source, double mm)
         {
             if (Math.Abs(Height(source) - mm) < 1e-7) return source;
             const string prefix = "Revit MCP text ";
@@ -63,7 +63,8 @@ namespace RevitModeler
         }
 
         internal static object Arrange(Document doc, ViewPlan view, Dictionary<string, object> args,
-            Element e, bool defaultAuto, Func<XYZ, bool> inRoom = null, AnnotationLayout scene = null, XYZ target = null)
+            Element e, bool defaultAuto, Func<XYZ, bool> inRoom = null, AnnotationLayout scene = null, XYZ target = null,
+            LabelBox? support = null)
         {
             bool auto = Automatic(args, defaultAuto);
             var note = e as TextNote;
@@ -90,8 +91,14 @@ namespace RevitModeler
                     {
                         if (note != null) ApplyType(note, SizedType(doc, (TextNoteType)source, height).Id);
                         else ApplyType(e, familyType);
+                        if (support.HasValue && e is IndependentTag)
+                        {
+                            var tag = (IndependentTag)e;
+                            if (tag.HasLeader) tag.HasLeader = false;
+                            if (tag.TagOrientation != TagOrientation.Horizontal) tag.TagOrientation = TagOrientation.Horizontal;
+                        }
                         doc.Regenerate();
-                        if (auto) scene.Place(e, inRoom, target);
+                        if (auto) scene.Place(e, inRoom, target, support);
                         if (trial.Commit() != TransactionStatus.Committed) throw new InvalidOperationException("Revit rejected this annotation layout.");
                     }
                     catch (NoLabelSpace)
@@ -118,9 +125,11 @@ namespace RevitModeler
             }
         }
 
-        static XYZ TaggedPoint(Document doc, ViewPlan view, Element e, out Func<XYZ, bool> inRoom)
+        static XYZ TaggedPoint(Document doc, ViewPlan view, Element e, Dictionary<string, object> args,
+            AnnotationLayout scene, out Func<XYZ, bool> inRoom, out LabelBox? support)
         {
             inRoom = null;
+            support = null;
             var roomTag = e as RoomTag;
             var tag = e as IndependentTag;
             if (roomTag == null && tag == null) return null;
@@ -134,6 +143,11 @@ namespace RevitModeler
             var target = source == null ? null : source.GetElement(link == null ? id.HostElementId : id.LinkedElementId);
             if (target == null) throw new ArgumentException("Load the tagged element before using automatic placement.");
             if (target is Room) inRoom = AnnotationLayout.InsideRoom((Room)target, link);
+            if (tag != null && AnnotationTagCommands.UseSupportLayout(target, args))
+            {
+                support = scene.SupportBounds(target, link);
+                return null;
+            }
             return AnnotationTagCommands.TargetPoint(target, view, link, AnnotationLayout.Position(e).Z);
         }
 
@@ -169,11 +183,12 @@ namespace RevitModeler
                         throw new ArgumentException("Pinned, hidden, or owned by another view.");
                     AnnotationLayout.Position(e);
                     Func<XYZ, bool> inRoom = null;
-                    var target = auto ? TaggedPoint(doc, view, e, out inRoom) : null;
+                    LabelBox? support = null;
+                    var target = auto ? TaggedPoint(doc, view, e, args, scene, out inRoom, out support) : null;
                     using (var item = new SubTransaction(doc))
                     {
                         item.Start();
-                        result = Arrange(doc, view, args, e, true, inRoom, scene, target);
+                        result = Arrange(doc, view, args, e, true, inRoom, scene, target, support);
                         if (item.Commit() != TransactionStatus.Committed)
                             throw new InvalidOperationException("Revit rejected the annotation edit.");
                     }

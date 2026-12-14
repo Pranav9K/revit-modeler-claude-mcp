@@ -264,6 +264,341 @@
     }
   },
   {
+    "name": "get_structural_framing_types",
+    "description": "List loaded curve-driven Structural Framing family types that can be used for beam or brace placement. Returns symbol ID, family, type, structural material class and section width/height in metres when exposed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context."
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_structural_beam",
+    "description": "Place a straight native Revit structural beam with a loaded framing family between absolute XYZ points, on the specified reference level. Accepts optional cross-section rotation. Returns element ID, framing role and actual location-line endpoints and length.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique ID for this edit. Retry with the same ID and identical inputs."
+        },
+        "type_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 19,
+          "description": "Loaded Structural Framing symbol ID from get_structural_framing_types."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact reference level name from get_model_context."
+        },
+        "start_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Location-line endpoint in host-model XYZ metres from the internal origin."
+        },
+        "end_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Location-line endpoint in host-model XYZ metres from the internal origin."
+        },
+        "rotation_deg": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360,
+          "description": "Optional native Cross-Section Rotation parameter in degrees. Omit to use the family default."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "type_id",
+        "level",
+        "start_m",
+        "end_m"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_structural_brace",
+    "description": "Place a straight native Revit structural brace with a loaded framing family between absolute XYZ points, on the specified reference level. Accepts optional cross-section rotation. Returns element ID, framing role and actual location-line endpoints and length.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy document_id from get_model_context."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique ID for this edit. Retry with the same ID and identical inputs."
+        },
+        "type_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 19,
+          "description": "Loaded Structural Framing symbol ID from get_structural_framing_types."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact reference level name from get_model_context."
+        },
+        "start_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Location-line endpoint in host-model XYZ metres from the internal origin."
+        },
+        "end_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Location-line endpoint in host-model XYZ metres from the internal origin."
+        },
+        "rotation_deg": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360,
+          "description": "Optional native Cross-Section Rotation parameter in degrees. Omit to use the family default."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "type_id",
+        "level",
+        "start_m",
+        "end_m"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_electrical_routing_catalog",
+    "description": "List host cable tray and conduit types, fitting capability, project tray sizes and nominal conduit trade diameters by standard. Dimensions in millimetres.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy from get_model_context for the intended open project."
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_cable_tray_run",
+    "description": "Create a native rectangular cable tray along a 3D centreline with specified width and height. For bends choose a type with compatible loaded elbows. Returns placed segment coordinates and elbow IDs. One undo step.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique ID for this edit. Reuse with identical inputs for retries."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact reference level name from get_model_context. XYZ coordinates use absolute model elevations."
+        },
+        "type_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Loaded type ID for the requested kind from get_electrical_routing_catalog."
+        },
+        "path_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 32,
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          },
+          "description": "Ordered centreline XYZ points in metres from the host internal origin. Use endpoints and corners only. Each leg must be at least 2.54 mm long. Revit trims segments to fit elbows."
+        },
+        "width_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "height_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "level",
+        "type_id",
+        "path_m",
+        "width_mm",
+        "height_mm"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_conduit_run",
+    "description": "Create native conduit along a 3D centreline. Use a nominal trade diameter from the selected type’s standard and a type with compatible elbows for bends. Returns placed segment coordinates and elbow IDs. One undo step.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Copy from get_model_context for the intended open project."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique ID for this edit. Reuse with identical inputs for retries."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exact reference level name from get_model_context. XYZ coordinates use absolute model elevations."
+        },
+        "type_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Loaded type ID for the requested kind from get_electrical_routing_catalog."
+        },
+        "path_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 32,
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          },
+          "description": "Ordered centreline XYZ points in metres from the host internal origin. Use endpoints and corners only. Each leg must be at least 2.54 mm long. Revit trims segments to fit elbows."
+        },
+        "diameter_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "description": "Nominal conduit trade diameter in millimetres."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "level",
+        "type_id",
+        "path_m",
+        "diameter_mm"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "get_draw_catalog",
     "description": "List loaded doors, windows, components, columns, floor, ceiling and roof types with IDs and available dimensions. Use these IDs with draw tools; hosted families and types without measurable dimensions can be rejected.",
     "inputSchema": {
@@ -600,7 +935,7 @@
   },
   {
     "name": "create_text_note",
-    "description": "Place an editable text note near a target element or a supplied XY. Prefer anchor_element_id and automatic placement for a clear position without guessing coordinates. Supports printed text height and shrink-to-fit.",
+    "description": "Create editable plan notes. An anchored support label sits horizontally to the left, bottom edges aligned, with a 1 mm printed gap and no leader. A cable tray or fitting gets a red callout with one equal-width bordered row per text line and a leader from the middle row. Other notes use plain text. Supply note_style to choose by purpose. Supports printed text height and shrink-to-fit.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -632,7 +967,19 @@
             "minimum": -10000,
             "maximum": 10000
           },
-          "description": "Optional host XY in metres. With placement auto, used as the start of the search."
+          "description": "Optional host XY in metres. For tray_callout this is the top-right corner of the complete frame. Defaults to exact placement when supplied."
+        },
+        "note_style": {
+          "type": "string",
+          "enum": ["plain", "support_label", "tray_callout"],
+          "description": "Defaults from the anchor. Use support_label for a custom support family, tray_callout for tray specifications, or plain for general notes."
+        },
+        "leader_end_xy_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {"type": "number", "minimum": -10000, "maximum": 10000},
+          "description": "Tray callout leader tip in host XY metres. Defaults to the anchor location, or its curve midpoint. Supply a tip to point to a particular spot along the run."
         },
         "text": {
           "type": "string",
@@ -664,7 +1011,7 @@
           "type": "string",
           "pattern": "^[1-9][0-9]*$",
           "maxLength": 20,
-          "description": "Element whose location anchors a standalone text note or annotation symbol. Use in place of an XY point; may be in the specified link."
+          "description": "Visible host or linked element used to choose the note style and find its location. For an explicit tray_callout, supply both an anchor and note_xy_m to position the frame separately from its leader tip."
         },
         "link_instance_id": {
           "type": "string",
@@ -689,6 +1036,11 @@
         {
           "required": [
             "note_xy_m"
+          ]
+        },
+        {
+          "required": [
+            "leader_end_xy_m"
           ]
         }
       ]
@@ -1754,6 +2106,165 @@
     }
   },
   {
+    "name": "create_prismatic_member",
+    "description": "Extrude a polygon cross-section along a straight 3D axis from start_m to end_m. Creates a Generic Model DirectShape and returns its element ID and volume_m3.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Use document_id from get_model_context."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique edit ID. Reuse with identical inputs to retry."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Name for the new Generic Model DirectShape."
+        },
+        "start_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Host-model XYZ in metres from the Revit internal origin."
+        },
+        "end_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Host-model XYZ in metres from the Revit internal origin."
+        },
+        "profile_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 128,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          },
+          "description": "Simple polygon of local [U,V] offsets in metres from the start point. Closure is automatic. U is model Z crossed with the normalized axis, normalized (model X for a vertical axis). V is axis crossed with U."
+        },
+        "roll_deg": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360,
+          "description": "Right-hand rotation about the start-to-end axis in degrees. Defaults to zero."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "name",
+        "start_m",
+        "end_m",
+        "profile_m"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_round_solid",
+    "description": "Create a solid cylinder, cone or circular frustum between 3D end-face centres. Use equal radii for a cylinder, unequal radii for a taper, or one zero radius for a cone tip. Returns the new Generic Model DirectShape element ID and volume_m3.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Use document_id from get_model_context."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique edit ID. Reuse with identical inputs to retry."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Name for the new Generic Model DirectShape."
+        },
+        "start_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Host-model XYZ in metres from the Revit internal origin."
+        },
+        "end_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "description": "Host-model XYZ in metres from the Revit internal origin."
+        },
+        "start_radius_m": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000,
+          "description": "Radius in metres, or zero for a pointed end."
+        },
+        "end_radius_m": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000,
+          "description": "Radius in metres, or zero for a pointed end."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "name",
+        "start_m",
+        "end_m",
+        "start_radius_m",
+        "end_radius_m"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "create_extrusion",
     "description": "Sculpt a Generic Model DirectShape by extruding a horizontal polygon vertically.",
     "inputSchema": {
@@ -2039,7 +2550,7 @@
   },
   {
     "name": "get_grids",
-    "description": "List grid IDs, names and geometry.",
+    "description": "List host grid IDs, names, curve kinds and start, mid and end XYZ in host-model metres.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -2146,6 +2657,164 @@
       "required": [
         "elementId"
       ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "query_elements",
+    "description": "Find host elements by exact family or category (case-insensitive), parameter value, or both. For a parameter filter supply parameter and exactly one of is_empty or value. A missing binding never matches. Returns rows with ID, family, type, level, host XYZ in metres and requested parameters, plus next_after_id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "family": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "parameter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "is_empty": {
+          "type": "boolean",
+          "description": "True for unset or blank values, false for populated values."
+        },
+        "value": {
+          "type": "string",
+          "description": "Exact, case-sensitive Revit display value, including project units when formatted."
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "minItems": 1,
+          "maxItems": 24,
+          "description": "Exact Revit parameter names. Instance bindings take precedence over type bindings."
+        },
+        "after_id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Continue from next_after_id in the previous page."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Maximum rows per page. Defaults to 100."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_bulk_parameters",
+    "description": "Read only the named parameters for each supplied host element ID, in input order. Values use Revit display strings. Missing keys are unbound, null means unset, and ambiguous names or unknown IDs are reported in the row.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "element_ids": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "maxItems": 500
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "minItems": 1,
+          "maxItems": 24,
+          "description": "Exact Revit parameter names. Instance bindings take precedence over type bindings."
+        }
+      },
+      "required": [
+        "element_ids",
+        "parameters"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_element_grid_locations",
+    "description": "Locate host elements relative to the nearest intersection of bounded host grid lines and arcs in plan. Returns IDs, names, intersection XY, distance and signed offsets in metres. Straight-grid offsets are positive towards the positive dominant model axis of the grid normal (X on a tie). Arc offsets are positive outwards.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "element_ids": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "maxItems": 500
+        }
+      },
+      "required": [
+        "element_ids"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_view_tags",
+    "description": "Read existing element, room, space and area tag labels in the specified host view (defaults to the active view). Returns tag ID, label text, head XYZ in host metres, type ID, and host or linked targets. Text is null when Revit cannot expose it. Continue with after_id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "view_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "after_id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Continue from next_after_id in the previous page."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Maximum rows per page. Defaults to 100."
+        }
+      },
+      "required": [],
       "additionalProperties": false
     },
     "annotations": {
@@ -3042,7 +3711,7 @@
   },
   {
     "name": "create_annotation_tag",
-    "description": "Place a native category tag on a taggable host or linked element, or place a standalone loaded Generic Annotation symbol on a host floor plan. For Rooms use create_room_tag. Text Notes, dimensions and existing tags cannot be natively tagged by this tool. Use annotation_symbol mode to label beside them. Omit tag_xy_m on an element tag to automatically find nearby clear space and use a leader. For a symbol, provide anchor_element_id or tag_xy_m.",
+    "description": "Place a native category tag on a taggable host or linked element in a host floor plan. Omit tag_xy_m for automatic placement. Support tags sit horizontally to the left of the support, bottom edges aligned, with a 1 mm printed gap and no leader. Other element tags search nearby clear space with a leader. For Rooms use create_room_tag. To label beside a Text Note, dimension or tag, use annotation_symbol with a loaded Generic Annotation and anchor_element_id or tag_xy_m.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3112,7 +3781,11 @@
             "minimum": -10000,
             "maximum": 10000
           },
-          "description": "Optional element tag leader end in host XY metres. Auto placement uses a leader to the tagged element. Revit controls attachment on types that require an attached leader."
+          "description": "Optional element tag leader end in host XY metres. Supplying a leader anchor overrides default support placement. Revit controls attachment on types that require an attached leader."
+        },
+        "support_layout": {
+          "type": "boolean",
+          "description": "For automatic element tags without an explicit XY or leader anchor. Defaults on for fabrication hangers and families or types named Support, Hanger or Unistrut. Set true for a support with a custom name, or false for general tag placement. Reports a conflict if the bottom-left position is blocked."
         },
         "text_parameter_name": {
           "type": "string",
@@ -3201,7 +3874,7 @@
   },
   {
     "name": "layout_annotations",
-    "description": "Rearrange existing text notes, element tags, room tags and generic annotations in the owner floor plan. Submit IDs in priority order. Search near the tagged element for a single-target tag, or near the current position for a note, symbol or multi-target tag. Retain nearby clear positions. Optionally resize notes by printed height or family labels by a compatible type. Submit size changes in batches of the same annotation kind. Returns applied positions, types and skipped IDs. Use exact to resize in place.",
+    "description": "Rearrange existing text notes, element tags, room tags and generic annotations in the owner floor plan. Submit IDs in priority order. Automatic support layout aligns the tag to the left of its support at the bottom edge and removes its leader. Other single-target tags search near the target. Notes, symbols and multi-target tags search near their current position. Optionally resize notes by printed height or family labels by compatible type. Submit size changes in batches of the same annotation kind. Returns applied positions, types and skipped IDs. Use exact to resize in place.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3234,6 +3907,10 @@
             "maxLength": 20,
             "description": "Existing annotation in the target view."
           }
+        },
+        "support_layout": {
+          "type": "boolean",
+          "description": "Override support detection for automatic layout of single-target element tags in this batch. True applies bottom-left alignment without a leader. False uses general placement. Blocked support tags are reported as skipped."
         },
         "placement": {
           "type": "string",
