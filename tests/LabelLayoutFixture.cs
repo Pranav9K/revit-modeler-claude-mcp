@@ -48,6 +48,15 @@ class LabelLayoutFixture
             Check(!horizontalTray.Intersects(placed.Expand(1)), "Keep the label clear of the tray");
         }
 
+        var spanningSupport = new LabelBox(0, 0, 40, 4);
+        var tagBody = new LabelBox(-3, 0, 0, 2);
+        var leftShift = tagBody.ShiftBesideSupport(spanningSupport, 1);
+        var rightShift = tagBody.ShiftRightOfSupport(spanningSupport, 1);
+        Check(tagBody.Shift(leftShift[0], leftShift[1]).DistanceTo(39, 2) > 3,
+            "Reject a left label across a wide support");
+        Check(tagBody.Shift(rightShift[0], rightShift[1]).DistanceTo(39, 2) <= 3,
+            "Keep a right label by the insertion point");
+
         var crop = new[] { new double[] {-8,-8}, new double[] {8,-8}, new double[] {8,8},
             new double[] {1,8}, new double[] {1,0}, new double[] {-1,0},
             new double[] {-1,8}, new double[] {-8,8} };

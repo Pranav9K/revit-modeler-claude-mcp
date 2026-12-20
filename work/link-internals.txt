@@ -1,0 +1,43 @@
+Autodesk.Revit.DB.View Void RemoveLinkOverrides(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.View Autodesk.Revit.DB.RevitLinkGraphicsSettings GetLinkOverrides(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.View Void SetLinkOverrides(Autodesk.Revit.DB.ElementId, Autodesk.Revit.DB.RevitLinkGraphicsSettings)
+Autodesk.Revit.DB.UnderlayOrientation Int32 value__
+Autodesk.Revit.DB.UnderlayOrientation Autodesk.Revit.DB.UnderlayOrientation LookingDown
+Autodesk.Revit.DB.UnderlayOrientation Autodesk.Revit.DB.UnderlayOrientation LookingUp
+Autodesk.Revit.DB.BuiltInParameter Autodesk.Revit.DB.BuiltInParameter VIEW_UNDERLAY_BOTTOM_ID
+Autodesk.Revit.DB.BuiltInParameter Autodesk.Revit.DB.BuiltInParameter VIEW_UNDERLAY_ORIENTATION
+Autodesk.Revit.DB.BuiltInParameter Autodesk.Revit.DB.BuiltInParameter VIEW_UNDERLAY_TOP_ID
+Autodesk.Revit.DB.BuiltInParameterGroup Autodesk.Revit.DB.BuiltInParameterGroup PG_UNDERLAY
+Autodesk.Revit.DB.ModifierType Autodesk.Revit.DB.ModifierType Underlay
+Autodesk.Revit.DB.ViewPlan Autodesk.Revit.DB.ElementId GetUnderlayBaseLevel()
+Autodesk.Revit.DB.ViewPlan Autodesk.Revit.DB.ElementId GetUnderlayTopLevel()
+Autodesk.Revit.DB.ViewPlan Void SetUnderlayBaseLevel(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.ViewPlan Void SetUnderlayRange(Autodesk.Revit.DB.ElementId, Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.ViewPlan Autodesk.Revit.DB.UnderlayOrientation GetUnderlayOrientation()
+Autodesk.Revit.DB.ViewPlan Void SetUnderlayOrientation(Autodesk.Revit.DB.UnderlayOrientation)
+Autodesk.Revit.DB.PrintParameters Boolean get_ReplaceHalftoneWithThinLines()
+Autodesk.Revit.DB.PrintParameters Void set_ReplaceHalftoneWithThinLines(Boolean)
+Autodesk.Revit.DB.PrintParameters Boolean ReplaceHalftoneWithThinLines
+Autodesk.Revit.DB.CADLinkOptions Boolean get_PreserveOverrides()
+Autodesk.Revit.DB.CADLinkOptions Void set_PreserveOverrides(Boolean)
+Autodesk.Revit.DB.CADLinkOptions Boolean PreserveOverrides
+Autodesk.Revit.DB.OverrideGraphicSettings Boolean get_Halftone()
+Autodesk.Revit.DB.OverrideGraphicSettings Autodesk.Revit.DB.OverrideGraphicSettings SetHalftone(Boolean)
+Autodesk.Revit.DB.OverrideGraphicSettings Boolean Halftone
+Autodesk.Revit.DB.PDFExportOptions Boolean get_ReplaceHalftoneWithThinLines()
+Autodesk.Revit.DB.PDFExportOptions Void set_ReplaceHalftoneWithThinLines(Boolean)
+Autodesk.Revit.DB.PDFExportOptions Boolean ReplaceHalftoneWithThinLines
+Autodesk.Revit.DB.OverridePermissions Autodesk.Revit.DB.OverridePermissions Halftone
+Autodesk.Revit.DB.PlanViewPlane Autodesk.Revit.DB.PlanViewPlane UnderlayBottom
+RvtLinkOverrides Int64 <alignment member>
+RvtLinkDisplaySettings Int64 <alignment member>
+ExportPDFSettings ExportPDFSettings+MemberIds_ExportPDFSettings_replaceHalftoneWithThinLines
+ExportPDFSettings+MemberIds_ExportPDFSettings_replaceHalftoneWithThinLines Int32 value__
+Autodesk.Revit.DB.GroupTypeId Autodesk.Revit.DB.ForgeTypeId get_Underlay()
+Autodesk.Revit.DB.GroupTypeId Autodesk.Revit.DB.ForgeTypeId Underlay
+Autodesk.Revit.DB.ParameterTypeId Autodesk.Revit.DB.ForgeTypeId get_ViewUnderlayBottomId()
+Autodesk.Revit.DB.ParameterTypeId Autodesk.Revit.DB.ForgeTypeId get_ViewUnderlayOrientation()
+Autodesk.Revit.DB.ParameterTypeId Autodesk.Revit.DB.ForgeTypeId get_ViewUnderlayTopId()
+Autodesk.Revit.DB.ParameterTypeId Autodesk.Revit.DB.ForgeTypeId ViewUnderlayTopId
+Autodesk.Revit.DB.ParameterTypeId Autodesk.Revit.DB.ForgeTypeId ViewUnderlayOrientation
+Autodesk.Revit.DB.ParameterTypeId Autodesk.Revit.DB.ForgeTypeId ViewUnderlayBottomId

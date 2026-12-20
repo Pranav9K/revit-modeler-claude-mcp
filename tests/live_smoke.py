@@ -7,8 +7,8 @@ import sys
 import uuid
 
 
-if len(sys.argv) not in (3, 4) or (len(sys.argv) == 4 and sys.argv[3] not in ('--electrical', '--framing')):
-    raise SystemExit('Usage: py -3 tests/live_smoke.py "Open test project title" "Level 1" [--electrical | --framing]')
+if len(sys.argv) not in (3, 4) or (len(sys.argv) == 4 and sys.argv[3] not in ('--electrical', '--framing', '--view-filters')):
+    raise SystemExit('Usage: py -3 tests/live_smoke.py "Open test project title" "Level 1" [--electrical | --framing | --view-filters]')
 title, level = sys.argv[1:3]
 process = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parents[1] / 'server' / 'main.py')],
     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding='utf-8')
@@ -80,16 +80,86 @@ def electrical_smoke(context):
             assert leg['length_m'] > 0 and min(math.dist(endpoint, leg[key]) for key in ('start_m', 'end_m')) < 1e-5
     print('Native cable tray and conduit runs, elbows, endpoints and replay verified.')
 
+
+def filter_smoke(context):
+    plan = next(v for v in context['floor_plans'] if v['name'] == level)
+    view = {'document_id': context['document_id'], 'view_id': plan['id']}
+    original = call('get_view_filters', view)
+    assert not original['controlled_by_template'], 'Use a plan with editable V/G Overrides Filters.'
+    suffix = op()[:8]
+    filters = [
+        {'name': 'Smoke wall background ' + suffix, 'categories': ['OST_Walls'],
+         'settings': {'halftone': True, 'transparency': 65,
+                      'projection_line': {'pattern_id': 'solid', 'weight': 2},
+                      'surface_foreground': {'pattern_id': 'solid', 'color_rgb': [0, 121, 121], 'visible': True},
+                      'cut_foreground': {'pattern_id': 'solid', 'color_rgb': [128, 128, 128], 'visible': True}}},
+        {'name': 'Smoke cable ladders ' + suffix, 'categories': ['OST_CableTray', 'OST_CableTrayFitting'],
+         'text_rule': {'parameter': 'comments', 'equals_any': ['LV', 'CC']},
+         'settings': {'line_color_rgb': [255, 0, 255], 'visible': True, 'enabled': True}},
+        {'name': 'Smoke fiber optic trays ' + suffix, 'categories': ['OST_CableTray', 'OST_CableTrayFitting'],
+         'text_rule': {'parameter': 'comments', 'equals_any': ['FO']},
+         'settings': {'line_color_rgb': [0, 0, 255], 'visible': True, 'enabled': True}}
+    ]
+    edit = {**view, 'operation_id': op(), 'filters': filters}
+    result = call('set_view_filters', edit)
+    rows = result['elements']['applied_filters']
+    ids = [row['definition']['filter_id'] for row in rows]
+    try:
+        assert result['committed'] and call('set_view_filters', edit) == result
+        assert rows[0]['halftone'] and not rows[0]['definition']['has_rules']
+        graphics = rows[0]['graphics']
+        assert graphics['transparency'] == 65 and graphics['projection_line']['weight'] == 2
+        assert graphics['projection_line']['pattern_id'] == 'solid'
+        assert graphics['surface_foreground']['color_rgb'] == [0, 121, 121]
+        assert graphics['cut_foreground']['color_rgb'] == [128, 128, 128]
+        assert set(rows[1]['definition']['text_rule']['equals_any']) == {'LV', 'CC'}
+        assert rows[1]['projection_line_color_rgb'] == [255, 0, 255]
+        assert rows[2]['cut_line_color_rgb'] == [0, 0, 255]
+        assert call('get_view_filters', view)['applied_filters'] == original['applied_filters'] + rows
+        same = call('set_view_filters', {**edit, 'operation_id': op()})
+        assert same['elements']['applied_filters'] == rows
+        rejected = rpc('tools/call', {'name': 'set_view_filters', 'arguments': {
+            **view, 'operation_id': op(), 'filters': [
+                {'filter_id': ids[0], 'settings': {'halftone': False}},
+                {**filters[1], 'text_rule': {'parameter': 'comments', 'equals_any': ['different']}}]}})
+        assert rejected.get('isError'), rejected
+        assert call('get_view_filters', view)['applied_filters'] == original['applied_filters'] + rows
+        cleared = call('set_view_filters', {**view, 'operation_id': op(), 'filters': [
+            {'filter_id': ids[0], 'settings': {'transparency': 0}}]})['elements']['applied_filters'][0]
+        assert cleared['graphics'] == {**graphics, 'transparency': 0}
+        original_ids = [row['definition']['filter_id'] for row in original['applied_filters']]
+        order = call('set_view_filter_order', {**view, 'operation_id': op(), 'filter_ids': original_ids + ids[::-1]})
+        assert order['elements']['after'] == original_ids + ids[::-1]
+        assert call('get_view_filters', view)['applied_filters'] == original['applied_filters'] + [rows[2], rows[1], cleared]
+    finally:
+        removed = call('remove_view_filters', {**view, 'operation_id': op(), 'filter_ids': ids})
+        assert removed['elements']['removed_filter_ids'] == ids
+    readback = call('get_view_filters', {**view, 'include_available_filters': True})
+    assert readback['applied_filters'] == original['applied_filters']
+    assert set(ids) <= {row['filter_id'] for row in readback['available_filters']}
+    print('Native wall and tray filters, line and fill overrides, transparency reset, order, rollback and detachment verified.')
+
+
 try:
     rpc('initialize',{'protocolVersion':'2025-11-25'})
     context = call('get_model_context',{})
     assert context['title'] == title and context['can_edit']
     assert any(item['name'] == level for item in context['levels'])
+    level_row = next(item for item in context['levels'] if item['name'] == level)
+    bound = {'document_id': context['document_id']}
+    resolved = call('resolve_revit_target', {**bound, 'kind': 'level', 'name': level})
+    assert resolved['status'] == 'resolved' and resolved['candidates'][0]['id'] == level_row['id']
+    elevation = call('normalize_revit_dimensions', {**bound, 'quantity': '3 m above ' + level, 'target': 'elevation_m'})
+    assert abs(elevation['value'] - (level_row['elevation_m'] + 3)) < 1e-7
+    assert call('resolve_revit_target', {**bound, 'kind': 'level', 'name': op()})['status'] == 'not_found'
     if sys.argv[3:] == ['--electrical']:
         electrical_smoke(context)
         raise SystemExit(0)
     if sys.argv[3:] == ['--framing']:
         framing_smoke(context)
+        raise SystemExit(0)
+    if sys.argv[3:] == ['--view-filters']:
+        filter_smoke(context)
         raise SystemExit(0)
     base = {'document_id':context['document_id'],'level':level}
     room_args = {**base,'operation_id':op(),'origin_m':[0,0],'width_m':5,'depth_m':4,

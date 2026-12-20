@@ -1,0 +1,186 @@
+Autodesk.Revit.Proxy.DB.PrintParametersProxy Boolean get_ReplaceHalftoneWithThinLines()
+Autodesk.Revit.Proxy.DB.PrintParametersProxy Void set_ReplaceHalftoneWithThinLines(Boolean)
+Autodesk.Revit.Proxy.DB.PrintParametersProxy Boolean ReplaceHalftoneWithThinLines
+Autodesk.Revit.Proxy.DB.PrintParametersProxy Boolean m_bReplaceHalftoneWithThinLines
+Autodesk.Revit.Proxy.DB.ViewProxy System.Collections.Generic.ICollection`1[Autodesk.Revit.Proxy.DB.ElementIdProxy] SupportedColorFillCategoryIds()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean CanApplyColorFillScheme(Autodesk.Revit.Proxy.DB.ElementIdProxy, Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy System.Collections.Generic.IList`1[Autodesk.Revit.Proxy.DB.ElementIdProxy] GetTemplateParameterIds()
+Autodesk.Revit.Proxy.DB.ViewProxy System.Collections.Generic.ICollection`1[Autodesk.Revit.Proxy.DB.ElementIdProxy] GetNonControlledTemplateParameterIds()
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetNonControlledTemplateParameterIds(System.Collections.Generic.ICollection`1[Autodesk.Revit.Proxy.DB.ElementIdProxy])
+Autodesk.Revit.Proxy.DB.ViewProxy Void ApplyViewTemplateParameters(Autodesk.Revit.Proxy.DB.ViewProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean IsValidViewTemplate(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean IsViewValidForTemplateCreation()
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ViewProxy CreateViewTemplate()
+Autodesk.Revit.Proxy.DB.ViewProxy DBView* getNativeObjectAsDBView()
+Autodesk.Revit.Proxy.DB.ViewProxy Void Dispose(Boolean)
+Autodesk.Revit.Proxy.DB.ViewProxy Void ~ViewProxy()
+Autodesk.Revit.Proxy.DB.ViewProxy Void !ViewProxy()
+Autodesk.Revit.Proxy.DB.ViewProxy Void ReleaseUnmanagedResources(Boolean)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean get_IsCallout()
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ElementIdProxy get_AssociatedAssemblyInstanceId()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean get_IsAssemblyView()
+Autodesk.Revit.Proxy.DB.ViewProxy System.String get_Title()
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.PartsVisibilityProxy get_PartsVisibility()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_PartsVisibility(Autodesk.Revit.Proxy.DB.PartsVisibilityProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ViewDetailLevelProxy get_DetailLevel()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_DetailLevel(Autodesk.Revit.Proxy.DB.ViewDetailLevelProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean get_AreModelCategoriesHidden()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_AreModelCategoriesHidden(Boolean)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean get_AreAnnotationCategoriesHidden()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_AreAnnotationCategoriesHidden(Boolean)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean get_AreAnalyticalModelCategoriesHidden()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_AreAnalyticalModelCategoriesHidden(Boolean)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean get_AreImportCategoriesHidden()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_AreImportCategoriesHidden(Boolean)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean get_ArePointCloudsHidden()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_ArePointCloudsHidden(Boolean)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean get_AreCoordinationModelHandlesHidden()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_AreCoordinationModelHandlesHidden(Boolean)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ElementIdProxy get_AnalysisDisplayStyleId()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_AnalysisDisplayStyleId(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.TemporaryViewModesProxy get_TemporaryViewModes()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean get_RevealConstraintsMode()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_RevealConstraintsMode(Boolean)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.DisplayStyleProxy get_DisplayStyle()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_DisplayStyle(Autodesk.Revit.Proxy.DB.DisplayStyleProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ViewDisciplineProxy get_Discipline()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_Discipline(Autodesk.Revit.Proxy.DB.ViewDisciplineProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Int32 get_ShadowIntensity()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_ShadowIntensity(Int32)
+Autodesk.Revit.Proxy.DB.ViewProxy Int32 get_SunlightIntensity()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_SunlightIntensity(Int32)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ElementIdProxy get_ViewTemplateId()
+Autodesk.Revit.Proxy.DB.ViewProxy Void set_ViewTemplateId(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean HasViewTransforms()
+Autodesk.Revit.Proxy.DB.ViewProxy System.Collections.Generic.IList`1[Autodesk.Revit.Proxy.DB.TransformWithBoundaryProxy] GetModelToProjectionTransforms()
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ViewCropRegionShapeManagerProxy GetCropRegionShapeManager()
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ViewCropRegionShapeManagerProxy GetCropRegionShapeManagerForReferenceCallout(Autodesk.Revit.Proxy.DB.DocumentProxy, Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy System.Collections.Generic.ICollection`1[Autodesk.Revit.Proxy.DB.ElementIdProxy] GetReferenceCallouts()
+Autodesk.Revit.Proxy.DB.ViewProxy System.Collections.Generic.ICollection`1[Autodesk.Revit.Proxy.DB.ElementIdProxy] GetReferenceSections()
+Autodesk.Revit.Proxy.DB.ViewProxy System.Collections.Generic.ICollection`1[Autodesk.Revit.Proxy.DB.ElementIdProxy] GetReferenceElevations()
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ElementIdProxy GetCalloutParentId()
+Autodesk.Revit.Proxy.DB.ViewProxy Void RemoveCalloutParent()
+Autodesk.Revit.Proxy.DB.ViewProxy Void RestoreCalloutParent()
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ElementIdProxy Duplicate(Autodesk.Revit.Proxy.DB.ViewDuplicateOptionProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void ConvertToIndependent()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean CanViewBeDuplicated(Autodesk.Revit.Proxy.DB.ViewDuplicateOptionProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean IsElementVisibleInTemporaryViewMode(Autodesk.Revit.Proxy.DB.TemporaryViewModeProxy, Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.WorksetVisibilityProxy GetWorksetVisibility(Autodesk.Revit.Proxy.DB.WorksetIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetWorksetVisibility(Autodesk.Revit.Proxy.DB.WorksetIdProxy, Autodesk.Revit.Proxy.DB.WorksetVisibilityProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean IsWorksetVisible(Autodesk.Revit.Proxy.DB.WorksetIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean IsInTemporaryViewMode(Autodesk.Revit.Proxy.DB.TemporaryViewModeProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void DisableTemporaryViewMode(Autodesk.Revit.Proxy.DB.TemporaryViewModeProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void EnableRevealHiddenMode()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean CanEnableTemporaryViewPropertiesMode()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean EnableTemporaryViewPropertiesMode(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ElementIdProxy GetTemporaryViewPropertiesId()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean IsTemporaryViewPropertiesModeEnabled()
+Autodesk.Revit.Proxy.DB.ViewProxy System.String GetTemporaryViewPropertiesName()
+Autodesk.Revit.Proxy.DB.ViewProxy Void HideElementTemporary(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void HideElementsTemporary(System.Collections.Generic.ICollection`1[Autodesk.Revit.Proxy.DB.ElementIdProxy])
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean CanCategoryBeHiddenTemporary(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void HideCategoryTemporary(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void HideCategoriesTemporary(System.Collections.Generic.ICollection`1[Autodesk.Revit.Proxy.DB.ElementIdProxy])
+Autodesk.Revit.Proxy.DB.ViewProxy Void IsolateElementsTemporary(System.Collections.Generic.ICollection`1[Autodesk.Revit.Proxy.DB.ElementIdProxy])
+Autodesk.Revit.Proxy.DB.ViewProxy Void IsolateElementTemporary(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void IsolateCategoryTemporary(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void IsolateCategoriesTemporary(System.Collections.Generic.ICollection`1[Autodesk.Revit.Proxy.DB.ElementIdProxy])
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean CanCategoryBeHidden(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetCategoryHidden(Autodesk.Revit.Proxy.DB.ElementIdProxy, Boolean)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean GetCategoryHidden(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void ConvertTemporaryHideIsolateToPermanent()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean IsTemporaryHideIsolateActive()
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ViewPlacementOnSheetStatusProxy GetPlacementOnSheetStatus()
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetWorksharingDisplayMode(Autodesk.Revit.Proxy.DB.WorksharingDisplayModeProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.WorksharingDisplayModeProxy GetWorksharingDisplayMode()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean SupportsWorksharingDisplayMode(Autodesk.Revit.Proxy.DB.WorksharingDisplayModeProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean CanModifyDetailLevel()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean HasDetailLevel()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean AllowsAnalysisDisplay()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean IsValidViewScale(Int32)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean SupportsRevealConstraints()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean CanModifyDisplayStyle()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean HasDisplayStyle()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean CanUseDepthCueing()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean CanUseTemporaryVisibilityModes()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean HasViewDiscipline()
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean CanModifyViewDiscipline()
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ElementIdProxy GetPrimaryViewId()
+Autodesk.Revit.Proxy.DB.ViewProxy System.Collections.Generic.ICollection`1[Autodesk.Revit.Proxy.DB.ElementIdProxy] GetDependentViewIds()
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetCategoryOverrides(Autodesk.Revit.Proxy.DB.ElementIdProxy, Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.RevitLinkGraphicsSettingsProxy GetLinkOverrides(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetLinkOverrides(Autodesk.Revit.Proxy.DB.ElementIdProxy, Autodesk.Revit.Proxy.DB.RevitLinkGraphicsSettingsProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void RemoveLinkOverrides(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy GetCategoryOverrides(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean IsCategoryOverridable(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy System.Collections.Generic.ICollection`1[Autodesk.Revit.Proxy.DB.ElementIdProxy] GetFilters()
+Autodesk.Revit.Proxy.DB.ViewProxy System.Collections.Generic.IList`1[Autodesk.Revit.Proxy.DB.ElementIdProxy] GetOrderedFilters()
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy GetFilterOverrides(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetFilterOverrides(Autodesk.Revit.Proxy.DB.ElementIdProxy, Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void AddFilter(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void RemoveFilter(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean GetFilterVisibility(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetFilterVisibility(Autodesk.Revit.Proxy.DB.ElementIdProxy, Boolean)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean GetIsFilterEnabled(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetIsFilterEnabled(Autodesk.Revit.Proxy.DB.ElementIdProxy, Boolean)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean IsFilterApplied(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean AreGraphicsOverridesAllowed()
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy GetElementOverrides(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetElementOverrides(Autodesk.Revit.Proxy.DB.ElementIdProxy, Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ViewDisplayBackgroundProxy GetBackground()
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetBackground(Autodesk.Revit.Proxy.DB.ViewDisplayBackgroundProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ViewDisplaySketchyLinesProxy GetSketchyLines()
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetSketchyLines(Autodesk.Revit.Proxy.DB.ViewDisplaySketchyLinesProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ViewDisplayDepthCueingProxy GetDepthCueing()
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetDepthCueing(Autodesk.Revit.Proxy.DB.ViewDisplayDepthCueingProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ViewDisplayModelProxy GetViewDisplayModel()
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetViewDisplayModel(Autodesk.Revit.Proxy.DB.ViewDisplayModelProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.PointClouds.PointCloudOverridesProxy GetPointCloudOverrides()
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.DirectContext3D.DirectContext3DHandleOverridesProxy GetDirectContext3DHandleOverrides()
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetColorFillSchemeId(Autodesk.Revit.Proxy.DB.ElementIdProxy, Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ElementIdProxy GetColorFillSchemeId(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void .ctor(DBView*, Boolean)
+Autodesk.Revit.Proxy.DB.ViewProxy Void .ctor(DBView*)
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ElementIdProxy ViewTemplateId
+Autodesk.Revit.Proxy.DB.ViewProxy Int32 SunlightIntensity
+Autodesk.Revit.Proxy.DB.ViewProxy Int32 ShadowIntensity
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ViewDisciplineProxy Discipline
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.DisplayStyleProxy DisplayStyle
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean RevealConstraintsMode
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.TemporaryViewModesProxy TemporaryViewModes
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ElementIdProxy AnalysisDisplayStyleId
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean AreCoordinationModelHandlesHidden
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean ArePointCloudsHidden
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean AreImportCategoriesHidden
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean AreAnalyticalModelCategoriesHidden
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean AreAnnotationCategoriesHidden
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean AreModelCategoriesHidden
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ViewDetailLevelProxy DetailLevel
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.PartsVisibilityProxy PartsVisibility
+Autodesk.Revit.Proxy.DB.ViewProxy System.String Title
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean IsAssemblyView
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.ElementIdProxy AssociatedAssemblyInstanceId
+Autodesk.Revit.Proxy.DB.ViewProxy Boolean IsCallout
+Autodesk.Revit.Proxy.DB.UnderlayOrientationProxy Int32 value__
+Autodesk.Revit.Proxy.DB.UnderlayOrientationProxy Autodesk.Revit.Proxy.DB.UnderlayOrientationProxy LookingDown
+Autodesk.Revit.Proxy.DB.UnderlayOrientationProxy Autodesk.Revit.Proxy.DB.UnderlayOrientationProxy LookingUp
+Autodesk.Revit.Proxy.DB.CADLinkOptionsProxy Boolean get_PreserveOverrides()
+Autodesk.Revit.Proxy.DB.CADLinkOptionsProxy Void set_PreserveOverrides(Boolean)
+Autodesk.Revit.Proxy.DB.CADLinkOptionsProxy Boolean PreserveOverrides
+Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy Boolean get_Halftone()
+Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy SetHalftone(Boolean)
+Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy Boolean Halftone
+Autodesk.Revit.Proxy.DB.RevitLinkGraphicsSettingsProxy RvtLinkDisplaySettings* getNativeObject()
+Autodesk.Revit.Proxy.DB.RevitLinkGraphicsSettingsProxy RvtLinkDisplaySettings* getNativeObjectAsRvtLinkDisplaySettings()
+Autodesk.Revit.Proxy.DB.RevitLinkGraphicsSettingsProxy Void .ctor(RvtLinkDisplaySettings*)
+Autodesk.Revit.Proxy.DB.RevitLinkGraphicsSettingsProxy RvtLinkDisplaySettings* m_pOwnedObject
+Autodesk.Revit.Proxy.DB.PDFExportOptionsProxy Boolean get_ReplaceHalftoneWithThinLines()
+Autodesk.Revit.Proxy.DB.PDFExportOptionsProxy Void set_ReplaceHalftoneWithThinLines(Boolean)
+Autodesk.Revit.Proxy.DB.PDFExportOptionsProxy Boolean ReplaceHalftoneWithThinLines
+Autodesk.Revit.Proxy.DB.OverridePermissionsProxy Autodesk.Revit.Proxy.DB.OverridePermissionsProxy Halftone
+RvtLinkDisplaySettings Int64 <alignment member>
+RvtLinkOverrides Int64 <alignment member>
+Owner<RvtLinkDisplaySettings> Int64 <alignment member>
+ExportPDFSettings ExportPDFSettings+MemberIds_ExportPDFSettings_replaceHalftoneWithThinLines
+ExportPDFSettings+MemberIds_ExportPDFSettings_replaceHalftoneWithThinLines Int32 value__
+MostlyDeadType<RvtLinkDisplaySettings> Int64 <alignment member>

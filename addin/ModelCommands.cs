@@ -78,11 +78,22 @@ namespace RevitModeler
                         id = Id(t), name = t.Name, thickness_mm = UnitUtils.ConvertFromInternalUnits(t.Width, UnitTypeId.Millimeters)
                     }).ToArray()
                 };
+            if (tool == "resolve_revit_target" && !args.ContainsKey("document_id"))
+                return ResolveTarget(doc, args, documentId);
             if (Str(args, "document_id") != documentId) throw new InvalidOperationException("The active project changed. Read the model context again.");
+            if (tool == "resolve_revit_target") return ResolveTarget(doc, args, documentId);
             if (tool == "get_draw_catalog") return DrawCommands.Catalog(doc);
             if (tool == "get_electrical_routing_catalog") return ElectricalRoutingCatalog(doc);
             if (tool == "get_structural_framing_types") return FramingTypes(doc);
             if (tool == "get_view_range") return ViewRangeCommands.Get(doc, args);
+            if (tool == "get_view_filters") return ViewFilterCommands.Get(doc, args);
+            if (tool == "get_graphics_catalog") return ViewGraphicsCommands.Catalogue(doc, args);
+            if (tool == "get_view_graphics") return ViewGraphicsCommands.Get(doc, args);
+            if (tool == "find_hidden_view_elements") return ViewGraphicsCommands.HiddenElements(doc, args);
+            if (tool == "get_canvas_theme") return ViewPreviewCommands.GetCanvas();
+            if (tool == "export_view_preview") return ViewPreviewCommands.Export(doc, args);
+            if (tool == "get_view_link_display") return ViewLinkDisplayCommands.Get(doc, args);
+            if (tool == "get_link_display_flags") return ViewLinkDisplayCommands.GetFlags(doc, args);
             if (tool == "get_annotation_size_options") return AnnotationEdits.Sizes(doc, FloorPlan(doc, args), args);
             if (tool == "get_plan_regions") return ViewRangeCommands.Regions(doc, args);
             if (tool == "measure_element")
@@ -100,6 +111,12 @@ namespace RevitModeler
             {
                 if (prior.Item1 != signature) throw new ArgumentException("This operation_id was used for a different edit.");
                 return prior.Item2;
+            }
+            if (tool == "set_canvas_theme")
+            {
+                var canvas = new { document_id = documentId, operation_id = op, settings = ViewPreviewCommands.SetCanvas(args) };
+                completed.Add(op, Tuple.Create(signature, (object)canvas));
+                return canvas;
             }
             if (doc.IsFamilyDocument || doc.IsReadOnly || doc.IsModifiable)
                 throw new InvalidOperationException("Open a writable project and finish the current edit mode.");
@@ -141,6 +158,13 @@ namespace RevitModeler
             switch (tool)
             {
                 case "set_view_range": return ViewRangeCommands.Set(doc, args);
+                case "set_view_filters": return ViewFilterCommands.Set(doc, args);
+                case "set_view_filter_order": return ViewFilterCommands.Order(doc, args);
+                case "set_view_graphics": return ViewGraphicsCommands.Set(doc, args);
+                case "remove_view_filters": return ViewFilterCommands.Remove(doc, args);
+                case "set_link_display_by_host_view": return ViewLinkDisplayCommands.UseHostView(doc, args);
+                case "set_link_view_filters_by_host_view": return ViewLinkDisplayCommands.UseHostViewFilters(doc, args);
+                case "set_link_display_flags": return ViewLinkDisplayCommands.SetFlags(doc, args);
                 case "create_wall_dimension": return DimensionWalls(doc, FloorPlan(doc, args), args);
                 case "annotate_element_dimensions": return AnnotateElement(doc, FloorPlan(doc, args), args);
                 case "create_reference_dimension": return CreateReferenceDimension(doc, FloorPlan(doc, args), args);

@@ -31,6 +31,18 @@ namespace RevitModeler
             return new[] { support.Left - Right - gap * (1 + 1e-6), support.Bottom - Bottom };
         }
 
+        internal double[] ShiftRightOfSupport(LabelBox support, double gap)
+        {
+            return new[] { support.Right - Left + gap * (1 + 1e-6), support.Bottom - Bottom };
+        }
+
+        internal double DistanceTo(double x, double y)
+        {
+            double dx = Math.Max(Math.Max(Left - x, x - Right), 0);
+            double dy = Math.Max(Math.Max(Bottom - y, y - Top), 0);
+            return Math.Sqrt(dx * dx + dy * dy);
+        }
+
         internal bool Overlaps(LabelBox other)
         {
             return Left <= other.Right && Right >= other.Left && Bottom <= other.Top && Top >= other.Bottom;

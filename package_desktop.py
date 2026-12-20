@@ -1,5 +1,6 @@
 """Package the local Python MCP server for Claude Desktop's extension installer."""
 
+import argparse
 import json
 from pathlib import Path
 import subprocess
@@ -8,15 +9,24 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 
 ROOT = Path(__file__).resolve().parent
-OUTPUT = ROOT / "build" / "RevitModeler-ClaudeDesktop.mcpb"
+STARTER_TOOLS = {
+    "resolve_revit_target", "normalize_revit_dimensions",
+    "find_revit_tools", "prepare_revit_call", "get_model_context", "get_selected_elements",
+    "query_elements", "get_bulk_parameters", "get_view_tags", "measure_element",
+    "create_wall", "create_rectangular_room", "create_text_note", "create_round_solid",
+}
 CONTENTS = {
     "manifest.json": ROOT / "desktop-extension" / "manifest.json",
     "server/main.py": ROOT / "server" / "main.py",
+    "server/engineering.py": ROOT / "server" / "engineering.py",
     "server/tool-catalog.json": ROOT / "server" / "tool-catalog.json",
 }
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--starter', action='store_true', help='Build a smaller catalog for limited-context clients.')
+    starter = parser.parse_args().starter
     manifest = json.loads(CONTENTS["manifest.json"].read_text(encoding="utf-8"))
     entry_point = manifest["server"]["entry_point"]
     if entry_point not in CONTENTS:
@@ -24,11 +34,20 @@ def main():
     catalog = json.loads(CONTENTS["server/tool-catalog.json"].read_text(encoding="utf-8"))
     if not catalog or len({tool["name"] for tool in catalog}) != len(catalog):
         raise ValueError("The packaged catalog must contain unique tool names.")
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    with ZipFile(OUTPUT, "w", ZIP_DEFLATED) as bundle:
-        for relative_path, source in CONTENTS.items():
-            bundle.write(source, relative_path)
-    with ZipFile(OUTPUT) as bundle:
+    if starter:
+        catalog = [tool for tool in catalog if tool['name'] in STARTER_TOOLS]
+        if len(catalog) != len(STARTER_TOOLS):
+            raise ValueError('A starter tool is missing from the catalog.')
+        manifest.update(name='revit-modeler-starter', display_name='Revit Modeler Starter')
+    filename = "RevitModeler-Starter-ClaudeDesktop.mcpb" if starter else "RevitModeler-ClaudeDesktop.mcpb"
+    output = ROOT / "build" / filename
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with ZipFile(output, "w", ZIP_DEFLATED) as bundle:
+        bundle.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
+        bundle.writestr("server/tool-catalog.json", json.dumps(catalog, ensure_ascii=False, indent=2))
+        bundle.write(CONTENTS[entry_point], entry_point)
+        bundle.write(CONTENTS["server/engineering.py"], "server/engineering.py")
+    with ZipFile(output) as bundle:
         if bundle.testzip() is not None or set(bundle.namelist()) != set(CONTENTS):
             raise ValueError("The desktop extension archive failed verification.")
         with TemporaryDirectory(prefix="revit-modeler-mcpb-") as directory:
@@ -50,7 +69,7 @@ def main():
                     replies[0]["result"]["serverInfo"]["version"] != manifest["version"] or
                     replies[1]["result"]["tools"] != catalog):
                 raise ValueError("The packaged MCP server did not advertise the expected catalog.")
-    print(f"Packaged {OUTPUT} with {len(catalog)} tools.")
+    print(f"Packaged {output} with {len(catalog)} tools.")
 
 
 if __name__ == "__main__":

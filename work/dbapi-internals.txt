@@ -1,0 +1,30 @@
+Autodesk.Revit.Proxy.DB.PrintParametersProxy Boolean get_ReplaceHalftoneWithThinLines()
+Autodesk.Revit.Proxy.DB.PrintParametersProxy Void set_ReplaceHalftoneWithThinLines(Boolean)
+Autodesk.Revit.Proxy.DB.PrintParametersProxy Boolean ReplaceHalftoneWithThinLines
+Autodesk.Revit.Proxy.DB.PrintParametersProxy Boolean m_bReplaceHalftoneWithThinLines
+Autodesk.Revit.Proxy.DB.ViewProxy Autodesk.Revit.Proxy.DB.RevitLinkGraphicsSettingsProxy GetLinkOverrides(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void SetLinkOverrides(Autodesk.Revit.Proxy.DB.ElementIdProxy, Autodesk.Revit.Proxy.DB.RevitLinkGraphicsSettingsProxy)
+Autodesk.Revit.Proxy.DB.ViewProxy Void RemoveLinkOverrides(Autodesk.Revit.Proxy.DB.ElementIdProxy)
+Autodesk.Revit.Proxy.DB.UnderlayOrientationProxy Int32 value__
+Autodesk.Revit.Proxy.DB.UnderlayOrientationProxy Autodesk.Revit.Proxy.DB.UnderlayOrientationProxy LookingDown
+Autodesk.Revit.Proxy.DB.UnderlayOrientationProxy Autodesk.Revit.Proxy.DB.UnderlayOrientationProxy LookingUp
+Autodesk.Revit.Proxy.DB.CADLinkOptionsProxy Boolean get_PreserveOverrides()
+Autodesk.Revit.Proxy.DB.CADLinkOptionsProxy Void set_PreserveOverrides(Boolean)
+Autodesk.Revit.Proxy.DB.CADLinkOptionsProxy Boolean PreserveOverrides
+Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy Boolean get_Halftone()
+Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy SetHalftone(Boolean)
+Autodesk.Revit.Proxy.DB.OverrideGraphicSettingsProxy Boolean Halftone
+Autodesk.Revit.Proxy.DB.RevitLinkGraphicsSettingsProxy RvtLinkDisplaySettings* getNativeObject()
+Autodesk.Revit.Proxy.DB.RevitLinkGraphicsSettingsProxy RvtLinkDisplaySettings* getNativeObjectAsRvtLinkDisplaySettings()
+Autodesk.Revit.Proxy.DB.RevitLinkGraphicsSettingsProxy Void .ctor(RvtLinkDisplaySettings*)
+Autodesk.Revit.Proxy.DB.RevitLinkGraphicsSettingsProxy RvtLinkDisplaySettings* m_pOwnedObject
+Autodesk.Revit.Proxy.DB.PDFExportOptionsProxy Boolean get_ReplaceHalftoneWithThinLines()
+Autodesk.Revit.Proxy.DB.PDFExportOptionsProxy Void set_ReplaceHalftoneWithThinLines(Boolean)
+Autodesk.Revit.Proxy.DB.PDFExportOptionsProxy Boolean ReplaceHalftoneWithThinLines
+Autodesk.Revit.Proxy.DB.OverridePermissionsProxy Autodesk.Revit.Proxy.DB.OverridePermissionsProxy Halftone
+RvtLinkDisplaySettings Int64 <alignment member>
+RvtLinkOverrides Int64 <alignment member>
+Owner<RvtLinkDisplaySettings> Int64 <alignment member>
+ExportPDFSettings ExportPDFSettings+MemberIds_ExportPDFSettings_replaceHalftoneWithThinLines
+ExportPDFSettings+MemberIds_ExportPDFSettings_replaceHalftoneWithThinLines Int32 value__
+MostlyDeadType<RvtLinkDisplaySettings> Int64 <alignment member>

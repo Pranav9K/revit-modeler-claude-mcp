@@ -1,5 +1,166 @@
 [
   {
+    "name": "resolve_revit_target",
+    "description": "Find a host target by name and kind. A unique case-insensitive exact match resolves. Partial or duplicate matches return up to ten candidates with IDs, families and levels. Supply document_id to bind the lookup to a known project.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "element",
+            "level",
+            "view",
+              "floor_plan",
+              "plan_view",
+            "family_type",
+            "framing_type",
+            "door_type",
+            "window_type",
+            "column_type",
+            "component_type",
+            "floor_type",
+            "ceiling_type",
+            "roof_type",
+            "conduit_type",
+            "cable_tray_type"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "normalize_revit_dimensions",
+    "description": "Convert one explicitly unit-labelled quantity (mm, cm, m, in, ft). For radii/diameters label the source, e.g. \"600 mm diameter\". For elevation use \"3 m absolute\" or \"3 m above Level 2\". Relative elevations read the live project; other conversions work offline.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "quantity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "target": {
+          "type": "string",
+          "enum": [
+            "length_m",
+            "length_mm",
+            "radius_m",
+            "radius_mm",
+            "diameter_m",
+            "diameter_mm",
+            "elevation_m"
+          ]
+        },
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "quantity",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "find_revit_tools",
+    "description": "Start here when unsure which tool to use. Search with a short task such as \"find empty support tags\" or \"route cable tray\". Returns up to three tools and their input names. Works with Revit closed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "task": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "read_only": {
+          "type": "boolean",
+          "description": "Set true to consider only read-only tools."
+        }
+      },
+      "required": [
+        "task"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "prepare_revit_call",
+    "description": "Check a proposed Revit call without running it. Supply the exact tool name and any known inputs as an object. Returns missing fields or a checked name/arguments pair for the original tool. Can obtain the active document ID and generate an operation ID.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Target fields or engineering inputs. Use names as objects like {\"name\":\"Lighting Plan\",\"level\":\"Level 2\"} for view_id. Lengths accept unit strings such as \"600 mm diameter\" for start_radius_m. Text XYZ elevations need a datum, e.g. \"3 m above Level 2\"."
+        }
+      },
+      "required": [
+        "tool"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "get_view_range",
     "description": "Read Top, Cut Plane, Bottom and View Depth levels and offsets in metres for a floor, ceiling or structural plan. Reports whether its view template controls View Range. Relative Above/Below and Unlimited references have no explicit elevation in the response.",
     "inputSchema": {
@@ -26,6 +187,1671 @@
     },
     "annotations": {
       "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_view_link_display",
+    "description": "Read one Revit link instance's effective graphics display mode, filter inheritance and instance/type/default display source in a host view. Reports template control and API capabilities. Revit 2024 cannot read Custom filter inheritance or the RVT Links Underlay/Halftone checkboxes: those values are explicitly null, not inferred from element overrides.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document_id from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Host view ID from get_model_context."
+        },
+        "link_instance_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Host link instance ID from get_current_view_elements with category RVT Links."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id",
+        "link_instance_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_link_display_flags",
+    "description": "Inspect support for one link's RVT Links Underlay and Halftone checkboxes. Revit 2024 cannot read either checkbox: values and inheritance sources are null with not_exposed_by_api status, never false. Includes display mode, template control and API capabilities. Element halftone is a different setting.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {"type": "string", "minLength": 1, "maxLength": 160, "description": "Host document_id from get_model_context."},
+        "view_id": {"type": "string", "pattern": "^[1-9][0-9]*$", "maxLength": 20, "description": "Host graphics view ID."},
+        "link_instance_id": {"type": "string", "pattern": "^[1-9][0-9]*$", "maxLength": 20, "description": "Host link instance ID from get_current_view_elements with category RVT Links; not a link type ID."}
+      },
+      "required": ["document_id", "view_id", "link_instance_id"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false}
+  },
+  {
+    "name": "set_link_display_flags",
+    "description": "Request a link's RVT Links Underlay and/or Halftone checkbox without replacing Custom settings. Currently unsupported on this Revit 2024 build: always rejects valid requests with unsupported_capability and zero writes. Never substitutes element halftone or plan underlay, switches display mode, or uses UI automation. Inspect capabilities with get_link_display_flags first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {"type": "string", "minLength": 1, "maxLength": 160, "description": "Host document_id from get_model_context."},
+        "view_id": {"type": "string", "pattern": "^[1-9][0-9]*$", "maxLength": 20, "description": "Host graphics view ID."},
+        "link_instance_id": {"type": "string", "pattern": "^[1-9][0-9]*$", "maxLength": 20, "description": "Host link instance ID from get_current_view_elements with category RVT Links; not a link type ID."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 160, "description": "Unique operation ID. Reuse with identical inputs on retry."},
+        "underlay": {"type": "boolean", "description": "Requested link Underlay checkbox. Unsupported in this build; omitted fields are never changed."},
+        "halftone": {"type": "boolean", "description": "Requested link Halftone checkbox, not element OverrideGraphicSettings.Halftone. Unsupported in this build."}
+      },
+      "required": ["document_id", "view_id", "link_instance_id", "operation_id"],
+      "anyOf": [{"required": ["underlay"]}, {"required": ["halftone"]}],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}
+  },
+  {
+    "name": "set_link_display_by_host_view",
+    "description": "Set one Revit link instance to By Host View so it inherits the host view's filters and graphics. Reports the prior and applied display modes. Keeps Custom link settings available for editing in Revit's UI and rejects template-controlled changes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document_id from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Host view ID from get_model_context."
+        },
+        "link_instance_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Host link instance ID from get_current_view_elements with category RVT Links."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique ID for this edit. Reuse it with identical inputs to retrieve the existing receipt."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id",
+        "link_instance_id",
+        "operation_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "set_link_view_filters_by_host_view",
+    "description": "Request only a link instance's View Filters inheritance to By Host View, preserving all other effective settings. Revit 2024 cannot perform this independent edit: returns unsupported_capability without writing overrides for Custom or By Linked View. Already By Host View returns a verified no-op. Never switches the overall display mode or uses UI automation. Respects view templates.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string", "minLength": 1, "maxLength": 160,
+          "description": "Host document_id from get_model_context."
+        },
+        "view_id": {
+          "type": "string", "pattern": "^[1-9][0-9]*$", "maxLength": 20,
+          "description": "Host view ID from get_model_context."
+        },
+        "link_instance_id": {
+          "type": "string", "pattern": "^[1-9][0-9]*$", "maxLength": 20,
+          "description": "Host link instance ID from get_current_view_elements with category RVT Links."
+        },
+        "operation_id": {
+          "type": "string", "minLength": 1, "maxLength": 160,
+          "description": "Unique operation ID. Reuse with identical inputs for an idempotent retry."
+        }
+      },
+      "required": ["document_id", "view_id", "link_instance_id", "operation_id"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_canvas_theme",
+    "description": "Read the Revit drawing canvas theme. This is a session preference shared by views.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document ID from get_model_context."
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "set_canvas_theme",
+    "description": "Set the Revit drawing canvas to Light or Dark through the native API. This session preference affects the drawing canvas across views.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document ID from get_model_context."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique edit ID. Reuse it with identical inputs to retrieve the existing receipt."
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "Light",
+            "Dark"
+          ],
+          "description": "Desired drawing canvas theme."
+        }
+      },
+      "required": [
+        "document_id",
+        "operation_id",
+        "theme"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "export_view_preview",
+    "description": "Export the current graphics of a printable view or sheet as a PNG to a fresh local Revit preview folder. Returns the file path for visual verification without desktop access.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document ID from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Host view ID from get_model_context."
+        },
+        "pixel_size": {
+          "type": "integer",
+          "minimum": 256,
+          "maximum": 4096,
+          "description": "Approximate image width in pixels. Defaults to 1600."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_graphics_catalog",
+    "description": "List native Revit line patterns and fill patterns, including IDs, solid fills and drafting/model targets. Optionally list model categories and subcategories for view graphics.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document ID from get_model_context."
+        },
+        "include_categories": {
+          "type": "boolean",
+          "description": "Include category and subcategory IDs."
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_view_graphics",
+    "description": "Read a view's display style, detail level, workset visibility and temporary hide state. Optionally inspect category and element visibility and overrides. Explicit hide state is independent of view range and occlusion.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document ID from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Host view ID from get_model_context."
+        },
+        "category_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "pattern": "^(?:-?[1-9][0-9]*|OST_[A-Za-z0-9_]+)$",
+            "maxLength": 160,
+            "description": "Category or subcategory ID or OST_ identifier from get_graphics_catalog."
+          },
+          "description": "Categories to inspect."
+        },
+        "element_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 250,
+          "items": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "maxLength": 20,
+            "description": "Host element instance ID."
+          },
+          "description": "Elements to inspect."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "set_view_graphics",
+    "description": "Edit view-level display style or detail level, workset visibility, category graphics or individual element graphics and permanent hide state in one transaction. Use visible true to unhide elements in the target view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document ID from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Host view ID from get_model_context."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique edit ID. Reuse it with identical inputs to retrieve the existing receipt."
+        },
+        "display_style": {
+          "type": "string",
+          "enum": [
+            "Wireframe",
+            "HLR",
+            "Shading",
+            "ShadingWithEdges",
+            "FlatColors",
+            "Realistic",
+            "RealisticWithEdges",
+            "Textures"
+          ],
+          "description": "Visual style. HLR is Hidden Line."
+        },
+        "detail_level": {
+          "type": "string",
+          "enum": [
+            "Coarse",
+            "Medium",
+            "Fine"
+          ],
+          "description": "Detail level for the view."
+        },
+        "reset_temporary_hide_isolate": {
+          "type": "boolean",
+          "description": "Exit Temporary Hide/Isolate for this view without changing permanent element visibility."
+        },
+        "worksets": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "properties": {
+              "workset_id": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "User workset ID from get_view_graphics."
+              },
+              "visibility": {
+                "type": "string",
+                "enum": [
+                  "Visible",
+                  "Hidden",
+                  "UseGlobalSetting"
+                ],
+                "description": "Workset visibility in this view."
+              }
+            },
+            "required": [
+              "workset_id",
+              "visibility"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Workset changes."
+        },
+        "categories": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "properties": {
+              "category_id": {
+                "type": "string",
+                "pattern": "^(?:-?[1-9][0-9]*|OST_[A-Za-z0-9_]+)$",
+                "maxLength": 160,
+                "description": "Category or subcategory ID or OST_ identifier from get_graphics_catalog."
+              },
+              "visible": {
+                "type": "boolean",
+                "description": "Show or hide the category in this view."
+              },
+              "graphics": {
+                "type": "object",
+                "properties": {
+                  "reset_graphics": {
+                    "type": "boolean",
+                    "description": "Start from Revit defaults before applying any supplied graphics settings."
+                  },
+                  "halftone": {
+                    "type": "boolean",
+                    "description": "Use halftone graphics."
+                  },
+                  "transparency": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Projection surface transparency percent. Use 0 to restore opaque defaults."
+                  },
+                  "projection_line": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "weight": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 16,
+                        "description": "Line weight from 1 to 16. Use 0 to clear the weight override."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "cut_line": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "weight": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 16,
+                        "description": "Line weight from 1 to 16. Use 0 to clear the weight override."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "surface_foreground": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "visible": {
+                        "type": "boolean",
+                        "description": "Show this pattern layer."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "surface_background": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "visible": {
+                        "type": "boolean",
+                        "description": "Show this pattern layer."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "cut_foreground": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "visible": {
+                        "type": "boolean",
+                        "description": "Show this pattern layer."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "cut_background": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "visible": {
+                        "type": "boolean",
+                        "description": "Show this pattern layer."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "detail_level": {
+                    "type": "string",
+                    "enum": [
+                      "by_view",
+                      "coarse",
+                      "medium",
+                      "fine"
+                    ],
+                    "description": "Use the view detail level or specify an override."
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              }
+            },
+            "required": [
+              "category_id"
+            ],
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "visible"
+                ]
+              },
+              {
+                "required": [
+                  "graphics"
+                ]
+              }
+            ]
+          },
+          "description": "Category changes."
+        },
+        "elements": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 250,
+          "items": {
+            "type": "object",
+            "properties": {
+              "element_id": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$",
+                "maxLength": 20,
+                "description": "Host element instance ID."
+              },
+              "visible": {
+                "type": "boolean",
+                "description": "Unhide or hide this individual element in the target view."
+              },
+              "graphics": {
+                "type": "object",
+                "properties": {
+                  "reset_graphics": {
+                    "type": "boolean",
+                    "description": "Start from Revit defaults before applying any supplied graphics settings."
+                  },
+                  "halftone": {
+                    "type": "boolean",
+                    "description": "Use halftone graphics."
+                  },
+                  "transparency": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Projection surface transparency percent. Use 0 to restore opaque defaults."
+                  },
+                  "projection_line": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "weight": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 16,
+                        "description": "Line weight from 1 to 16. Use 0 to clear the weight override."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "cut_line": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "weight": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 16,
+                        "description": "Line weight from 1 to 16. Use 0 to clear the weight override."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "surface_foreground": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "visible": {
+                        "type": "boolean",
+                        "description": "Show this pattern layer."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "surface_background": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "visible": {
+                        "type": "boolean",
+                        "description": "Show this pattern layer."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "cut_foreground": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "visible": {
+                        "type": "boolean",
+                        "description": "Show this pattern layer."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "cut_background": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "visible": {
+                        "type": "boolean",
+                        "description": "Show this pattern layer."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "detail_level": {
+                    "type": "string",
+                    "enum": [
+                      "by_view",
+                      "coarse",
+                      "medium",
+                      "fine"
+                    ],
+                    "description": "Use the view detail level or specify an override."
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              }
+            },
+            "required": [
+              "element_id"
+            ],
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "visible"
+                ]
+              },
+              {
+                "required": [
+                  "graphics"
+                ]
+              }
+            ]
+          },
+          "description": "Element changes."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id",
+        "operation_id"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "display_style"
+          ]
+        },
+        {
+          "required": [
+            "detail_level"
+          ]
+        },
+        {
+          "required": [
+            "reset_temporary_hide_isolate"
+          ]
+        },
+        {
+          "required": [
+            "worksets"
+          ]
+        },
+        {
+          "required": [
+            "categories"
+          ]
+        },
+        {
+          "required": [
+            "elements"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "find_hidden_view_elements",
+    "description": "Find host elements explicitly hidden in the specified view, by category. Use this to diagnose missing cable tray geometry and set_view_graphics to unhide it. Returns IDs, names, categories and levels with pagination.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document ID from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Host view ID from get_model_context."
+        },
+        "category_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "pattern": "^(?:-?[1-9][0-9]*|OST_[A-Za-z0-9_]+)$",
+            "maxLength": 160,
+            "description": "Category or subcategory ID or OST_ identifier from get_graphics_catalog."
+          },
+          "description": "Categories to inspect."
+        },
+        "after_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Continue after the previous page's next_after_id."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 250,
+          "description": "Maximum rows. Defaults to 100."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id",
+        "category_ids"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "set_view_filter_order",
+    "description": "Set filter priority for one view in one transaction, preserving the applied overrides, enabled state and visibility. Supply all currently applied filter IDs in order, highest priority first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document ID from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "Host view ID from get_model_context."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique edit ID. Reuse it with identical inputs to retrieve the existing receipt."
+        },
+        "filter_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "maxLength": 20,
+            "description": "Filter ID from get_view_filters."
+          },
+          "description": "The full filter order."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id",
+        "operation_id",
+        "filter_ids"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_view_filters",
+    "description": "Read a view's applied Visibility/Graphics filters in priority order, with definitions, visibility, enablement, projection and cut lines, fill patterns, transparency, halftone and view template control. Optionally list unapplied project filters.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document_id from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "ID of a host view that supports Visibility/Graphics overrides."
+        },
+        "include_available_filters": {
+          "type": "boolean",
+          "description": "List project filters that can be added to this view by ID."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "set_view_filters",
+    "description": "Add or update native Revit view filters in one transaction. Create filters from categories, Comments rules or selected element IDs. Edit projection and cut line colors, patterns and weights, four fill layers, transparency, halftone and visibility. Existing definitions and omitted view settings are preserved.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document_id from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "ID of a host view that supports Visibility/Graphics overrides."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique ID for this edit. Reuse it with identical inputs to retrieve the existing receipt."
+        },
+        "filters": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "properties": {
+              "filter_id": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$",
+                "maxLength": 20,
+                "description": "ID of an existing project filter from get_view_filters. Use this or name and categories."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160,
+                "description": "Name for a new rule-based filter. Reuses a same-named matching definition.",
+                "pattern": "^[^{}\\[\\]|;<>?`~]+$"
+              },
+              "categories": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160,
+                  "description": "Exact Revit category name, OST_ identifier or category ID."
+                },
+                "description": "Model categories such as OST_Walls, OST_CableTray and OST_CableTrayFitting."
+              },
+              "element_ids": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 500,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$",
+                  "maxLength": 20,
+                  "description": "A host element instance ID for a selection-based filter."
+                },
+                "description": "Exact members of a selection-based filter. Use with name in place of categories and text_rule."
+              },
+              "text_rule": {
+                "type": "object",
+                "properties": {
+                  "parameter": {
+                    "type": "string",
+                    "enum": [
+                      "comments",
+                      "mark",
+                      "type_comments"
+                    ],
+                    "description": "Text parameter that must be filterable in every requested category."
+                  },
+                  "equals_any": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 32,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "description": "Exact case-insensitive text value."
+                    },
+                    "description": "Any listed value matches."
+                  }
+                },
+                "required": [
+                  "parameter",
+                  "equals_any"
+                ],
+                "additionalProperties": false,
+                "description": "Optional text rule for a new definition. Omit to match every element in the categories."
+              },
+              "settings": {
+                "type": "object",
+                "properties": {
+                  "visible": {
+                    "type": "boolean",
+                    "description": "Show matching elements when the filter is enabled."
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Enable the filter for this view."
+                  },
+                  "detail_level": {"type":"string","enum":["by_view","coarse","medium","fine"],"description":"Use the view detail level or specify an override."},
+                  "reset_graphics": {
+                    "type": "boolean",
+                    "description": "Start from Revit defaults before applying any supplied graphics settings."
+                  },
+                  "halftone": {
+                    "type": "boolean",
+                    "description": "Use halftone graphics."
+                  },
+                  "transparency": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Projection surface transparency percent. Use 0 to restore opaque defaults."
+                  },
+                  "projection_line": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "weight": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 16,
+                        "description": "Line weight from 1 to 16. Use 0 to clear the weight override."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "cut_line": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "weight": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 16,
+                        "description": "Line weight from 1 to 16. Use 0 to clear the weight override."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "surface_foreground": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "visible": {
+                        "type": "boolean",
+                        "description": "Show this pattern layer."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "surface_background": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "visible": {
+                        "type": "boolean",
+                        "description": "Show this pattern layer."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "cut_foreground": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "visible": {
+                        "type": "boolean",
+                        "description": "Show this pattern layer."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "cut_background": {
+                    "type": "object",
+                    "properties": {
+                      "color_rgb": {
+                        "description": "RGB channels from 0 to 255. Use default to clear the color override.",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          }
+                        ]
+                      },
+                      "pattern_id": {
+                        "type": "string",
+                        "pattern": "^(?:[1-9][0-9]*|solid|default)$",
+                        "maxLength": 20,
+                        "description": "Pattern ID from get_graphics_catalog. Use solid for a solid line or solid drafting fill, or default to clear the override."
+                      },
+                      "visible": {
+                        "type": "boolean",
+                        "description": "Show this pattern layer."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  "line_color_rgb": {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 255
+                    },
+                    "description": "Red, green and blue for projection and cut lines."
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1,
+                "description": "View-specific changes. Omitted settings retain their existing values."
+              }
+            },
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "filter_id"
+                ]
+              },
+              {
+                "required": [
+                  "name",
+                  "categories"
+                ]
+              },
+              {
+                "required": [
+                  "name",
+                  "element_ids"
+                ]
+              }
+            ]
+          },
+          "description": "Existing filter IDs or named rule-based definitions with optional view settings. New filters are appended in input order."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id",
+        "operation_id",
+        "filters"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "remove_view_filters",
+    "description": "Detach existing filters from one Revit view. The filter definitions remain available in the project. Use get_view_filters to find their IDs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Host document_id from get_model_context."
+        },
+        "view_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 20,
+          "description": "ID of a host view that supports Visibility/Graphics overrides."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Unique ID for this edit. Reuse it with identical inputs to retrieve the existing receipt."
+        },
+        "filter_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "maxLength": 20,
+            "description": "A project filter ID from get_view_filters."
+          },
+          "description": "Filters to detach from this view."
+        }
+      },
+      "required": [
+        "document_id",
+        "view_id",
+        "operation_id",
+        "filter_ids"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
       "destructiveHint": false,
       "openWorldHint": false
     }
@@ -3711,7 +5537,7 @@
   },
   {
     "name": "create_annotation_tag",
-    "description": "Place a native category tag on a taggable host or linked element in a host floor plan. Omit tag_xy_m for automatic placement. Support tags sit horizontally to the left of the support, bottom edges aligned, with a 1 mm printed gap and no leader. Other element tags search nearby clear space with a leader. For Rooms use create_room_tag. To label beside a Text Note, dimension or tag, use annotation_symbol with a loaded Generic Annotation and anchor_element_id or tag_xy_m.",
+    "description": "Place a native category tag on a taggable host or linked element in a host floor plan. Omit tag_xy_m for automatic placement. Support tags test both sides, stay within 3 printed mm of the support insertion point, align bottom edges, and use a 1 mm printed gap with no leader. A distant exact support tag requires a leader. Other element tags search nearby clear space with a leader. For Rooms use create_room_tag. To label beside a Text Note, dimension or tag, use annotation_symbol with a loaded Generic Annotation and anchor_element_id or tag_xy_m.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3742,7 +5568,7 @@
             "minimum": -10000,
             "maximum": 10000
           },
-          "description": "Optional host XY in metres. In auto placement this is the preferred point. For a symbol, supply this or anchor_element_id."
+          "description": "Optional host XY in metres. Omit for support tags so the tool measures the support and chooses a nearby clear side. A leaderless exact support tag farther than 3 printed mm is rejected. In auto placement this is the preferred point. For a symbol, supply this or anchor_element_id."
         },
         "mode": {
           "type": "string",
@@ -3785,7 +5611,7 @@
         },
         "support_layout": {
           "type": "boolean",
-          "description": "For automatic element tags without an explicit XY or leader anchor. Defaults on for fabrication hangers and families or types named Support, Hanger or Unistrut. Set true for a support with a custom name, or false for general tag placement. Reports a conflict if the bottom-left position is blocked."
+          "description": "For automatic element tags without an explicit XY or leader anchor. Defaults on for fabrication hangers and families or types named Support, Hanger or Unistrut. Set true for a support with a custom name, or false for general tag placement. Tests both sides near the support insertion point and reports a conflict if neither fits."
         },
         "text_parameter_name": {
           "type": "string",
@@ -3910,7 +5736,7 @@
         },
         "support_layout": {
           "type": "boolean",
-          "description": "Override support detection for automatic layout of single-target element tags in this batch. True applies bottom-left alignment without a leader. False uses general placement. Blocked support tags are reported as skipped."
+          "description": "Override support detection for automatic layout of single-target element tags in this batch. True tests both sides near the support insertion point without a leader. False uses general placement. Blocked support tags are reported as skipped."
         },
         "placement": {
           "type": "string",

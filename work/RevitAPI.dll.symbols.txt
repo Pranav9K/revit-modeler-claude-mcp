@@ -1,0 +1,39 @@
+UnderlayOrientation
+RvtLinkOverrides
+RvtLinkDisplaySettings
+MemberIds_ExportPDFSettings_replaceHalftoneWithThinLines
+UnderlayOrientationProxy
+PublicAPITypeConverter.ProxyToPublic<enum Autodesk::Revit::Proxy::DB::UnderlayOrientationProxy,enum Autodesk::Revit::DB::UnderlayOrientation>
+PublicAPITypeConverter.PublicToProxy<enum Autodesk::Revit::DB::UnderlayOrientation,enum Autodesk::Revit::Proxy::DB::UnderlayOrientationProxy>
+PublicAPITypeConverter.PublicToProxy<enum Autodesk::Revit::Proxy::DB::UnderlayOrientationProxy,enum Autodesk::Revit::DB::UnderlayOrientation>
+__m2mep@??$ProxyToPublic@W4UnderlayOrientationProxy@DB@Proxy@Revit@Autodesk@@W4UnderlayOrientation@245@@PublicAPITypeConverter@@$$FSMXW4UnderlayOrientationProxy@DB@Proxy@Revit@Autodesk@@AE$CAW4UnderlayOrientation@245@@Z
+__m2mep@??$PublicToProxy@W4UnderlayOrientation@DB@Revit@Autodesk@@W4UnderlayOrientationProxy@2Proxy@34@@PublicAPITypeConverter@@$$FSMXW4UnderlayOrientation@DB@Revit@Autodesk@@AE$CAW4UnderlayOrientationProxy@2Proxy@34@@Z
+__m2mep@??$ProxyToPublic@W4UnderlayOrientationProxy@DB@Proxy@Revit@Autodesk@@W4UnderlayOrientation@245@@PublicAPITypeConverter@@$$FSMXW4UnderlayOrientationProxy@DB@Proxy@Revit@Autodesk@@AE$CAW4UnderlayOrientation@245@U_api_publictype_tag_enum@@@Z
+__m2mep@??$PublicToProxy@W4UnderlayOrientationProxy@DB@Proxy@Revit@Autodesk@@W4UnderlayOrientation@245@@PublicAPITypeConverter@@$$FSMXW4UnderlayOrientation@DB@Revit@Autodesk@@AE$CAW4UnderlayOrientationProxy@2Proxy@34@U_api_publictype_tag_enum@@@Z
+VIEW_UNDERLAY_BOTTOM_ID
+VIEW_UNDERLAY_ORIENTATION
+VIEW_UNDERLAY_TOP_ID
+PG_UNDERLAY
+Underlay
+GetUnderlayBaseLevel
+GetUnderlayTopLevel
+SetUnderlayBaseLevel
+SetUnderlayRange
+GetUnderlayOrientation
+SetUnderlayOrientation
+get_ReplaceHalftoneWithThinLines
+set_ReplaceHalftoneWithThinLines
+ReplaceHalftoneWithThinLines
+get_Halftone
+SetHalftone
+halftone
+Halftone
+replaceHalftoneWithThinLines
+UnderlayBottom
+get_Underlay
+get_ViewUnderlayBottomId
+get_ViewUnderlayOrientation
+get_ViewUnderlayTopId
+ViewUnderlayTopId
+ViewUnderlayOrientation
+ViewUnderlayBottomId

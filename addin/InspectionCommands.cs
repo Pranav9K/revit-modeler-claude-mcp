@@ -9,7 +9,7 @@ namespace RevitModeler
 {
     internal static partial class NativeCommands
     {
-        static XYZ ModelLocation(Element element)
+        internal static XYZ ModelLocation(Element element)
         {
             var point = element.Location as LocationPoint;
             if (point != null) return point.Point;
@@ -25,7 +25,7 @@ namespace RevitModeler
             return point == null ? null : LinkedRoomCommands.Coordinates(point);
         }
 
-        static string LevelName(Element element)
+        internal static string LevelName(Element element)
         {
             var level = element.Document.GetElement(element.LevelId) as Level;
             if (level != null) return level.Name;

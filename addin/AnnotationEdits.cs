@@ -146,7 +146,7 @@ namespace RevitModeler
             if (tag != null && AnnotationTagCommands.UseSupportLayout(target, args))
             {
                 support = scene.SupportBounds(target, link);
-                return null;
+                return AnnotationTagCommands.TargetPoint(target, view, link, AnnotationLayout.Position(e).Z);
             }
             return AnnotationTagCommands.TargetPoint(target, view, link, AnnotationLayout.Position(e).Z);
         }

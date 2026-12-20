@@ -8,6 +8,12 @@ import re
 import sys
 import threading
 import time
+import uuid
+
+if __package__:
+    from .engineering import EngineeringInputs, UnresolvedTarget
+else:
+    from engineering import EngineeringInputs, UnresolvedTarget
 
 
 TOOLS = json.loads(Path(__file__).with_name('tool-catalog.json').read_text(encoding='utf-8'))
@@ -22,6 +28,7 @@ def check(schema, value, path):
         for option in schema['anyOf']:
             candidate = option['type']
             if ((candidate == 'string' and isinstance(value, str)) or
+                (candidate == 'array' and isinstance(value, list)) or
                 (candidate == 'boolean' and type(value) is bool) or
                 (candidate == 'number' and type(value) in (float, int))):
                 return check(option, value, path)
@@ -41,6 +48,8 @@ def check(schema, value, path):
                 raise ValueError(path + ' requires ' + key + '.')
         for key, entry in value.items():
             if key not in properties:
+                if schema.get('additionalProperties') is True:
+                    continue
                 raise ValueError(path + ' contains an unknown field: ' + key)
             check(properties[key], entry, path + '.' + key)
         if 'anyOf' in schema and not any(all(k in value for k in option['required']) for option in schema['anyOf']):
@@ -99,6 +108,14 @@ def profile_check(points):
 
 
 
+def ordered_fields(value):
+    if isinstance(value, dict):
+        return {key: ordered_fields(item) for key, item in sorted(value.items())}
+    if isinstance(value, list):
+        return [ordered_fields(item) for item in value]
+    return value
+
+
 def validate(name, arguments):
     definition = BY_NAME.get(name)
 
@@ -125,6 +142,33 @@ def validate(name, arguments):
     if name == 'open_plan_region_editor':
         if (arguments['action'] == 'edit') != ('region_id' in arguments):
             raise ValueError('Use action create without region_id, or action edit with region_id.')
+
+    if name == 'set_view_filters':
+        seen = set()
+        for spec in arguments['filters']:
+            if 'filter_id' in spec and {'name', 'categories', 'text_rule', 'element_ids'} & spec.keys():
+                raise ValueError('Use filter_id or a named filter definition, not both.')
+            if 'element_ids' in spec and {'categories', 'text_rule'} & spec.keys():
+                raise ValueError('A selection-based filter uses element IDs instead of categories and text rules.')
+            if 'element_ids' in spec and len(set(spec['element_ids'])) != len(spec['element_ids']):
+                raise ValueError('A selection-based filter requires distinct element IDs.')
+            identity = ('id', spec['filter_id']) if 'filter_id' in spec else ('name', spec['name'].strip().casefold())
+            if identity in seen:
+                raise ValueError('A view filter may appear only once per edit.')
+            seen.add(identity)
+
+    if name in ('set_view_filters', 'set_view_graphics'):
+        # The add-in identifies replays by serialized arguments. Preserve array order and sort object fields.
+        arguments = ordered_fields(arguments)
+
+    if name in ('remove_view_filters', 'set_view_filter_order') and len(set(arguments['filter_ids'])) != len(arguments['filter_ids']):
+        raise ValueError('A view filter may appear only once per edit.')
+
+    if name == 'set_view_graphics':
+        for field, identity in (('elements', 'element_id'), ('categories', 'category_id'), ('worksets', 'workset_id')):
+            edits = arguments.get(field, [])
+            if len({edit[identity] for edit in edits}) != len(edits):
+                raise ValueError('Each target in ' + field + ' may appear only once per edit.')
         
     if 'profile_m' in arguments:
         profile_check(arguments['profile_m'])
@@ -272,6 +316,191 @@ def invoke_pipe(name, args):
     raise value
 
 
+GUIDANCE_TOOLS = {'find_revit_tools', 'prepare_revit_call'}
+TASK_ALIASES = {
+    'get_model_context': 'active project, open project, open model, project context',
+    'get_selected_elements': 'selection, selected objects',
+    'query_elements': 'empty support tags, blank parameter, missing support tag, filter by value',
+    'get_bulk_parameters': 'read many parameters, bulk parameter read, selected element parameters',
+    'get_view_tags': 'existing tag text, read labels',
+    'get_view_filters': 'read view filters, list view filters, list filters, inspect graphics filters',
+    'get_graphics_catalog': 'list line patterns, list fill patterns, drafting hatch patterns',
+    'get_canvas_theme': 'get canvas theme, read canvas theme',
+    'set_canvas_theme': 'dark canvas, change canvas theme, light canvas',
+    'export_view_preview': 'export view preview, screenshot floor plan, render floor plan, preview plan graphics',
+    'get_view_graphics': 'inspect view graphics, diagnose missing geometry, read workset visibility',
+    'set_view_graphics': 'unhide elements, unhide cable trays, set visual style, change workset visibility, change category graphics',
+    'find_hidden_view_elements': 'find hidden elements, list hidden cable trays, find explicitly hidden trays',
+    'set_view_filter_order': 'reorder filters, set filter priority, change filter order',
+    'get_view_link_display': 'read link display mode, inspect linked model graphics, read link visibility',
+    'get_link_display_flags': 'read link underlay, read link halftone, inspect link checkboxes, link underlay capability',
+    'set_link_display_flags': 'set link underlay, change link halftone, enable architectural link underlay, disable link underlay, change link checkboxes',
+    'set_link_display_by_host_view': 'switch entire link display to host view, change overall link display mode',
+    'set_link_view_filters_by_host_view': 'use host view filters, apply host filters to architectural link, preserve custom link settings, change only link view filters',
+    'set_view_filters': 'add filters, apply filters, add view filters, change view filters, show cable trays using filters, wall background halftone',
+    'remove_view_filters': 'remove filters, remove view filters, detach view filters',
+    'get_element_grid_locations': 'nearest grid intersection, grid offsets',
+    'create_prismatic_member': 'sloped solid, polygon section',
+    'create_round_solid': 'cylinder, cone, taper, frustum',
+    'create_structural_beam': 'place beam, steel beam',
+    'create_structural_brace': 'place brace, diagonal bracing',
+    'get_structural_framing_types': 'beam types, brace types, framing sections',
+    'create_cable_tray_run': 'route cable tray',
+    'create_conduit_run': 'route conduit',
+    'create_text_note': 'place note, write text, tray callout',
+    'create_annotation_tag': 'tag support, place tag',
+    'layout_annotations': 'tidy tags, rearrange labels',
+    'resolve_revit_target': 'resolve name, lookup id, identify target',
+    'normalize_revit_dimensions': 'convert units, normalize dimensions, convert diameter, level elevation',
+    'create_rectangular_room': 'build room, rectangular room',
+}
+
+
+def search_words(text):
+    ignored = {'a', 'an', 'the', 'and', 'for', 'to', 'in', 'of', 'with', 'my', 'me', 'it',
+               'revit', 'please', 'i', 'want', 'how', 'do', 'can', 'by', 'on', 'using',
+               'is', 'this', 'that', 'what', 'which', 'are', 'some'}
+    words = re.findall(r'[a-z0-9]+', text.lower())
+    return {word.removesuffix('s') if len(word) > 3 else word for word in words if word not in ignored}
+
+
+def find_revit_tools(task, read_only=False):
+    words = search_words(task)
+    ranked = []
+    common = {'get', 'find', 'read', 'create', 'draw', 'place', 'list', 'set', 'element', 'tool'}
+    exact = task.strip().lower()
+    named_tool = re.fullmatch(r'(?:get|create|draw|find|set|delete|remove|move|query|place)_[a-z0-9_]+', exact)
+    for tool in TOOLS:
+        name = tool['name']
+        if name in GUIDANCE_TOOLS or (read_only and not tool['annotations']['readOnlyHint']):
+            continue
+        if named_tool and name != exact:
+            continue
+        aliases = [search_words(phrase) for phrase in TASK_ALIASES.get(name, '').split(',') if phrase]
+        name_hits = words & search_words(name)
+        description_hits = words & search_words(tool['description'])
+        # Prefer specific vocabulary to verbs shared by dozens of tools.
+        score = 8 * len(name_hits - common) + len(description_hits - common)
+        score += max((10 * len(alias) for alias in aliases if alias <= words), default=0)
+        if exact == name:
+            score += 1000
+        if score:
+            ranked.append((score + len(name_hits & common), name))
+    results = []
+    ranked.sort(key=lambda item: (-item[0], item[1]))
+    for score, name in ranked[:3]:
+        if score < ranked[0][0] / 3:
+            break
+        tool = BY_NAME[name]
+        schema = tool['inputSchema']
+        results.append({'tool': name, 'read_only': tool['annotations']['readOnlyHint'],
+                        'summary': tool['description'].split('. ')[0].rstrip('.') + '.',
+                        'required': schema.get('required', []),
+                        'optional': [k for k in schema['properties'] if k not in schema.get('required', [])]})
+    return {'matches': results, 'next': 'Choose a match and pass its tool name and known inputs to prepare_revit_call.'
+            if results else 'No match in the available tools with these filters. Try a shorter task or use the full catalog.'}
+
+
+def input_sources(name, fields):
+    sources = []
+    if fields & {'level', 'view_id'}:
+        sources.append('get_model_context')
+    if 'type_id' in fields:
+        if name.startswith('create_structural_'):
+            sources.append('get_structural_framing_types')
+        elif name in ('create_cable_tray_run', 'create_conduit_run'):
+            sources.append('get_electrical_routing_catalog')
+        elif name.startswith('draw_'):
+            sources.append('get_draw_catalog')
+    if fields & {'element_id', 'elementId', 'element_ids', 'wall_ids', 'wall_id', 'annotation_ids', 'annotation_id'}:
+        sources.append('get_selected_elements')
+    if 'surface_reference' in fields:
+        sources.append('find_spot_elevation_surfaces')
+    if name in ('set_view_filters', 'remove_view_filters', 'set_view_filter_order') and fields & {'filters', 'filter_ids'}:
+        sources.append('get_view_filters')
+        if name == 'set_view_filters':
+            sources.append('get_graphics_catalog')
+    if name in ('get_view_graphics', 'set_view_graphics', 'find_hidden_view_elements') and fields & {'categories', 'category_ids', 'elements', 'worksets'}:
+        sources.extend(('get_view_graphics', 'get_graphics_catalog') if name == 'set_view_graphics' else ('get_graphics_catalog',))
+    if name in ('get_view_link_display', 'set_link_display_by_host_view', 'set_link_view_filters_by_host_view',
+                'get_link_display_flags', 'set_link_display_flags') and 'link_instance_id' in fields:
+        sources.append('get_current_view_elements')
+    if 'references' in fields:
+        sources.append('list_element_references')
+    return [source for source in sources if source in BY_NAME]
+
+
+def prepare_revit_call(tool, inputs=None):
+    if tool not in BY_NAME or tool in GUIDANCE_TOOLS:
+        raise ValueError('Choose an advertised Revit tool using find_revit_tools.')
+    schema = BY_NAME[tool]['inputSchema']
+    fields = schema['properties']
+    args = dict(inputs or {})
+    engineering = EngineeringInputs(lookup_target, args.get('document_id'))
+    # Check supplied fields even when others are missing.
+    for key, value in args.items():
+        if key not in fields:
+            return {'ready': False, 'error': 'Unknown field: ' + key, 'accepted_fields': list(fields)}
+        try:
+            args[key] = engineering.field(tool, key, value, fields[key], 'document_id' in fields,
+                                          'link_instance_id' in args)
+            check(fields[key], args[key], 'inputs.' + key)
+        except UnresolvedTarget as exc:
+            return {'ready': False, 'field': key, 'error': str(exc), 'resolution': exc.result}
+        except ValueError as exc:
+            return {'ready': False, 'error': str(exc), 'field': key, 'expected': fields[key]}
+    if engineering.project is not None:
+        args['document_id'] = engineering.document_id
+    missing = [k for k in schema.get('required', [])
+               if k not in args and k not in ('document_id', 'operation_id')]
+    if missing:
+        partial = {'ready': False, 'missing': {k: fields[k] for k in missing},
+                   'lookup_tools': input_sources(tool, set(missing)),
+                   'next': 'Add these fields to your original inputs and prepare the call again.'}
+        if engineering.project is not None:
+            partial.update(project=engineering.project, inputs=args,
+                           next='Add the missing fields to the returned inputs and prepare again.')
+        return partial
+    auto_doc = 'document_id' in schema.get('required', []) and 'document_id' not in args
+    if auto_doc:
+        args['document_id'] = 'pending'  # Check cross-field rules before reading the project.
+    if 'operation_id' in schema.get('required', []) and 'operation_id' not in args:
+        args['operation_id'] = uuid.uuid4().hex
+    try:
+        args = validate(tool, args)
+    except ValueError as exc:
+        return {'ready': False, 'error': str(exc), 'accepted_fields': list(fields)}
+    result = {'ready': True, 'read_only': BY_NAME[tool]['annotations']['readOnlyHint'],
+              'next': 'Call the named tool with these arguments.'}
+    if engineering.project is not None:
+        result['project'] = engineering.project
+    if auto_doc:
+        context = invoke_pipe('get_model_context', {})
+        result['project'] = context['title']
+        args['document_id'] = context['document_id']
+        args = validate(tool, args)
+    result['call'] = {'name': tool, 'arguments': args}
+    if 'operation_id' in args:
+        result['next'] += ' For a retry, reuse this exact call, including its operation_id.'
+    return result
+
+
+def lookup_target(query):
+    return invoke_pipe('resolve_revit_target', validate('resolve_revit_target', query))
+
+
+def normalize_revit_dimensions(quantity, target, document_id=None):
+    engineering = EngineeringInputs(lookup_target, document_id)
+    try:
+        value = engineering.dimension(quantity, target)
+    except UnresolvedTarget as exc:
+        return {'ready': False, 'error': str(exc), 'resolution': exc.result}
+    result = {'ready': True, 'target': target, 'value': value}
+    if engineering.project is not None:
+        result.update(project=engineering.project, document_id=engineering.document_id)
+    return result
+
+
 def send(message):
     sys.stdout.write(json.dumps(message, ensure_ascii=False, separators=(',', ':')) + '\n')
     sys.stdout.flush()
@@ -292,7 +521,8 @@ def handle(line):
         params = request.get('params') or {}
         requested = params.get('protocolVersion') if isinstance(params, dict) else None
         reply['result'] = {'protocolVersion':requested if isinstance(requested, str) and requested in VERSIONS else '2025-11-25',
-                           'capabilities':{'tools':{}},'serverInfo':{'name':'revit-modeler','version':'1.0.0'}}
+                           'capabilities':{'tools':{}},'serverInfo':{'name':'revit-modeler','version':'1.0.0'},
+                           'instructions':'When unsure, use find_revit_tools with a short task. Use prepare_revit_call to check inputs, then call the returned tool.'}
     elif method == 'ping':
         reply['result'] = {}
     elif method == 'tools/list':
@@ -302,7 +532,14 @@ def handle(line):
             params = request.get('params') or {}
             name = params.get('name')
             args = validate(name, params.get('arguments', {}))
-            value = invoke_pipe(name,args)
+            if name == 'find_revit_tools':
+                value = find_revit_tools(**args)
+            elif name == 'prepare_revit_call':
+                value = prepare_revit_call(**args)
+            elif name == 'normalize_revit_dimensions':
+                value = normalize_revit_dimensions(**args)
+            else:
+                value = invoke_pipe(name,args)
             reply['result'] = {'content':[{'type':'text','text':json.dumps(value,ensure_ascii=False,separators=(',',':'))}]}
         except Exception as exc:
             reply['result'] = {'isError':True,'content':[{'type':'text','text':str(exc)}]}

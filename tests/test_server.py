@@ -1,22 +1,21 @@
-import importlib.util
 import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
 from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location('modeler_server', ROOT / 'server' / 'main.py')
-server = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(server)
+sys.path.insert(0, str(ROOT))
+from server import main as server
 
 
 class ServerTests(unittest.TestCase):
     def test_catalog_and_validation(self):
-        self.assertEqual(len(server.TOOLS), 71)
+        self.assertEqual(len(server.TOOLS), 91)
         self.assertEqual(len(server.BY_NAME), len(server.TOOLS))
         create = {'document_id':'doc','operation_id':'create-1','name':'Paint',
                   'color_rgb':[12,34,56],'transparency':0}
@@ -34,6 +33,196 @@ class ServerTests(unittest.TestCase):
                 'level':'Level 1','name':'X','profile_m':[[0,0],[1,1],[0,1],[1,0]],
                 'base_offset_m':0,'height_m':2})
         self.assertEqual(server.validate('get_levels',{'units':'m'}),{'units':'m'})
+
+    def test_find_tools_uses_current_catalog(self):
+        for task, expected in [('find empty support tags', 'query_elements'), ('make a cylinder', 'create_round_solid'),
+                               ('route a cable tray', 'create_cable_tray_run'), ('get_view_tags', 'get_view_tags'),
+                               ('what project is open', 'get_model_context')]:
+            matches = server.find_revit_tools(task)['matches']
+            self.assertEqual(matches[0]['tool'], expected)
+            self.assertLessEqual(len(matches), 3)
+        self.assertEqual(server.find_revit_tools('zzzzz')['matches'], [])
+        matches = server.find_revit_tools('tag', read_only=True)['matches']
+        self.assertTrue(matches and all(m['read_only'] for m in matches))
+
+    def test_view_filter_tools(self):
+        view = {'document_id': 'doc', 'view_id': '12'}
+        edit = {**view, 'operation_id': 'filter-edit'}
+        ladder = {'name': 'Cable ladders', 'categories': ['OST_CableTray', 'OST_CableTrayFitting'],
+                  'text_rule': {'parameter': 'comments', 'equals_any': ['LV', 'CC']},
+                  'settings': {'visible': True, 'line_color_rgb': [255, 0, 255]}}
+        walls = {'name': 'Architectural walls', 'categories': ['OST_Walls'], 'settings': {'halftone': True}}
+        inputs = {**edit, 'filters': [ladder, walls]}
+        canonical = server.validate('set_view_filters', inputs)
+        reordered = {**ladder, 'settings': dict(reversed(list(ladder['settings'].items()))),
+                     'text_rule': dict(reversed(list(ladder['text_rule'].items())))}
+        self.assertEqual(json.dumps(server.validate('set_view_filters', {**edit, 'filters': [reordered, walls]})),
+                         json.dumps(canonical))
+        self.assertEqual(server.validate('get_view_filters', {**view, 'include_available_filters': True}),
+                         {**view, 'include_available_filters': True})
+        for spec in ({'name': 'missing categories'}, {'filter_id': '4', **walls},
+                     {**ladder, 'text_rule': {'parameter': 'comments', 'equals_any': []}},
+                     {**ladder, 'settings': {'line_color_rgb': [256, 0, 255]}}):
+            with self.subTest(spec=spec), self.assertRaises(ValueError):
+                server.validate('set_view_filters', {**edit, 'filters': [spec]})
+        with self.assertRaisesRegex(ValueError, 'only once'):
+            server.validate('set_view_filters', {**edit, 'filters': [walls, walls]})
+        with self.assertRaisesRegex(ValueError, 'only once'):
+            server.validate('remove_view_filters', {**edit, 'filter_ids': ['5', '5']})
+        for task, tool in [('add filters for walls and cable trays', 'set_view_filters'),
+                           ('remove view filters', 'remove_view_filters'),
+                           ('list view filters', 'get_view_filters')]:
+            self.assertEqual(server.find_revit_tools(task)['matches'][0]['tool'], tool)
+        resolved = {'status': 'resolved', 'document_id': 'doc', 'project': 'Example', 'candidates': [{'id': '12'}]}
+        with patch.object(server, 'invoke_pipe', return_value=resolved) as pipe:
+            prepared = server.prepare_revit_call('set_view_filters', {**inputs, 'view_id': {'name': 'First Floor'}})
+            self.assertEqual(prepared['call'], {'name': 'set_view_filters', 'arguments': canonical})
+            pipe.assert_called_once_with('resolve_revit_target', {'document_id': 'doc', 'kind': 'view', 'name': 'First Floor'})
+
+    def test_link_display_tools(self):
+        binding = {'document_id': 'doc', 'view_id': '12', 'link_instance_id': '45'}
+        self.assertEqual(server.validate('get_view_link_display', binding), binding)
+        edit = {**binding, 'operation_id': 'host-link'}
+        self.assertEqual(server.validate('set_link_display_by_host_view', edit), edit)
+        with self.assertRaises(ValueError):
+            server.validate('set_link_display_by_host_view', {**edit, 'link_instance_id': '0'})
+        matches = server.find_revit_tools('make the architectural link use host view filters')['matches']
+        self.assertEqual(matches[0]['tool'], 'set_link_view_filters_by_host_view')
+        partial = server.prepare_revit_call('get_view_link_display', {'view_id': '12'})
+        self.assertIn('get_current_view_elements', partial['lookup_tools'])
+
+    def test_full_graphic_overrides_and_visibility(self):
+        view = {'document_id': 'doc', 'view_id': '12'}
+        edit = {**view, 'operation_id': 'change-graphics'}
+        graphics = {'projection_line': {'color_rgb': [255, 0, 255], 'pattern_id': 'solid', 'weight': 3},
+                    'cut_line': {'color_rgb': 'default', 'pattern_id': '24', 'weight': 0},
+                    'surface_foreground': {'visible': True, 'pattern_id': 'solid', 'color_rgb': [0, 121, 121]},
+                    'surface_background': {'pattern_id': 'default'}, 'cut_foreground': {'pattern_id': '11'},
+                    'cut_background': {'visible': False}, 'transparency': 70, 'halftone': True}
+        selection = {'name': 'Elevation markers', 'element_ids': ['35', '36'], 'settings': graphics}
+        filters = {**edit, 'filters': [selection, {'filter_id': '1', 'settings': {'transparency': 0}}]}
+        self.assertEqual(server.validate('set_view_filters', filters), filters)
+        reordered_graphics = {**graphics, 'projection_line': dict(reversed(list(graphics['projection_line'].items())))}
+        reordered = {**filters, 'filters': [{**selection, 'settings': reordered_graphics}, filters['filters'][1]]}
+        self.assertEqual(json.dumps(server.validate('set_view_filters', filters)),
+                         json.dumps(server.validate('set_view_filters', reordered)))
+        for change in ({'categories': ['OST_Floors']}, {'element_ids': ['35', '35']},
+                       {'settings': {'transparency': 101}}, {'settings': {'projection_line': {'weight': 17}}},
+                       {'settings': {'surface_foreground': {'pattern_id': 'not-a-pattern-id'}}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                server.validate('set_view_filters', {**edit, 'filters': [{**selection, **change}]})
+        visibility = {**edit, 'display_style': 'Wireframe', 'detail_level': 'Fine', 'reset_temporary_hide_isolate': True,
+                      'categories': [{'category_id': 'OST_CableTray', 'visible': True}],
+                      'elements': [{'element_id': '35', 'visible': True, 'graphics': {'reset_graphics': True}}],
+                      'worksets': [{'workset_id': 40, 'visibility': 'Visible'}]}
+        self.assertEqual(server.validate('set_view_graphics', visibility), visibility)
+        with self.assertRaises(ValueError):
+            server.validate('set_view_graphics', {**edit, 'elements': [{'element_id': '35'}]})
+        with self.assertRaisesRegex(ValueError, 'only once'):
+            server.validate('set_view_filter_order', {**edit, 'filter_ids': ['1', '1']})
+        for task, name in [('unhide cable trays', 'set_view_graphics'), ('find explicitly hidden trays', 'find_hidden_view_elements'),
+                           ('reorder filters', 'set_view_filter_order'), ('render floor plan', 'export_view_preview')]:
+            self.assertEqual(server.find_revit_tools(task)['matches'][0]['tool'], name)
+        self.assertEqual(server.validate('export_view_preview', {**view, 'pixel_size': 1600}), {**view, 'pixel_size': 1600})
+        self.assertEqual(server.validate('set_canvas_theme', {'document_id': 'doc', 'operation_id': 'canvas', 'theme': 'Dark'})['theme'],
+                         'Dark')
+
+    def test_prepare_then_call_via_mcp(self):
+        def call(name, args):
+            request = {'jsonrpc': '2.0', 'method': 'tools/call', 'id': 1,
+                       'params': {'name': name, 'arguments': args}}
+            with patch.object(server, 'send') as send:
+                server.handle(json.dumps(request))
+            result = send.call_args.args[0]['result']
+            self.assertFalse(result.get('isError'), result)
+            return json.loads(result['content'][0]['text'])
+
+        inputs = {'start_m': [0, 0], 'end_m': [3, 0], 'height_m': 3, 'thickness_mm': 200}
+        with patch.object(server, 'invoke_pipe') as pipe:
+            partial = call('prepare_revit_call', {'tool': 'create_wall', 'inputs': inputs})
+            self.assertEqual(set(partial['missing']), {'level'})
+            self.assertIn('get_model_context', partial['lookup_tools'])
+            inputs['level'] = 'Level 1'
+            for bad in [{'end_m': [0, 0]}, {'height_m': '3000'}, {'thickness': 200}]:
+                invalid = call('prepare_revit_call', {'tool': 'create_wall', 'inputs': {**inputs, **bad}})
+                self.assertFalse(invalid['ready'])
+                self.assertIn('error', invalid)
+            pipe.assert_not_called()
+            pipe.return_value = {'title': 'Test model', 'document_id': 'active'}
+            result = call('prepare_revit_call', {'tool': 'create_wall', 'inputs': inputs})
+            pipe.assert_called_once_with('get_model_context', {})
+            self.assertEqual(result['project'], 'Test model')
+            self.assertTrue(result['ready'])
+            prepared = result['call']
+            args = prepared['arguments']
+            self.assertEqual(args['document_id'], 'active')
+            self.assertTrue(args['operation_id'])
+            pipe.reset_mock()
+            same = call('prepare_revit_call', {'tool': 'create_wall', 'inputs': args})
+            self.assertEqual(same['call'], prepared)
+            pipe.assert_not_called()
+            pipe.return_value = {'committed': True}
+            self.assertEqual(call(prepared['name'], args), {'committed': True})
+            pipe.assert_called_once_with('create_wall', args)
+
+        for target in ('unknown', *server.GUIDANCE_TOOLS):
+            with self.assertRaisesRegex(ValueError, 'advertised Revit tool'):
+                server.prepare_revit_call(target)
+        self.assertEqual(server.prepare_revit_call('get_selected_elements')['call'],
+                         {'name': 'get_selected_elements', 'arguments': {}})
+
+    def test_engineering_quantities(self):
+        with patch.object(server, 'invoke_pipe') as pipe:
+            for text, target, expected in [('600 mm diameter', 'radius_m', .3), ('25 mm radius', 'diameter_mm', 50),
+                                           ('2 ft', 'length_mm', 609.6), ('2.5 in', 'length_m', .0635),
+                                           ('-120 cm absolute', 'elevation_m', -1.2)]:
+                self.assertAlmostEqual(server.normalize_revit_dimensions(text, target)['value'], expected)
+            for text, target in [('600', 'length_mm'), ('600 mm', 'radius_m'), ('25 mm radius', 'length_mm'),
+                                 ('3 m', 'elevation_m'), ('-2 m above L1', 'elevation_m'), ('2 yards', 'length_m')]:
+                with self.subTest(quantity=text), self.assertRaises(ValueError):
+                    server.normalize_revit_dimensions(text, target)
+            pipe.assert_not_called()
+
+    def test_prepare_engineering_inputs_pins_project(self):
+        context = {'document_id': 'doc-A', 'project': 'Building A', 'status': 'resolved', 'count': 1}
+        def lookup(name, args):
+            self.assertEqual(name, 'resolve_revit_target')
+            if args['kind'] == 'level':
+                return {**context, 'candidates': [{'name': 'Level 2', 'id': '12', 'elevation_m': 4.0}]}
+            self.assertEqual(args, {'document_id': 'doc-A', 'kind': 'framing_type', 'family': 'Steel', 'name': 'W310'})
+            return {**context, 'candidates': [{'name': 'W310', 'id': '254'}]}
+        inputs = {'level': {'name': 'Level 2'}, 'type_id': {'family': 'Steel', 'name': 'W310'},
+                  'start_m': ['40 cm', 0, '3 m above Level 2'], 'end_m': [6, 0, '25 mm below Level 2']}
+        with patch.object(server, 'invoke_pipe', side_effect=lookup) as pipe:
+            result = server.prepare_revit_call('create_structural_beam', inputs)
+            self.assertTrue(result['ready'])
+            args = result['call']['arguments']
+            self.assertEqual((args['level'], args['type_id'], args['document_id']), ('Level 2', '254', 'doc-A'))
+            self.assertEqual(args['start_m'], [.4, 0, 7])
+            self.assertAlmostEqual(args['end_m'][2], 3.975)
+            self.assertEqual(pipe.call_count, 2)
+            self.assertEqual(inputs['level'], {'name': 'Level 2'})
+        with patch.object(server, 'invoke_pipe', return_value={**context, 'document_id': 'different'}) as pipe:
+            stale = server.prepare_revit_call('create_structural_beam', {**inputs, 'document_id': 'doc-A'})
+            self.assertFalse(stale['ready'])
+            self.assertEqual(pipe.call_args.args[1]['document_id'], 'doc-A')
+
+    def test_resolution_requires_unique_exact_match(self):
+        for status in ('ambiguous', 'not_found', 'suggestions'):
+            details = {'document_id': 'doc', 'project': 'A', 'status': status, 'count': 0 if status == 'not_found' else 2,
+                       'candidates': [] if status == 'not_found' else [{'id': '7'}, {'id': '8'}]}
+            with self.subTest(status=status), patch.object(server, 'invoke_pipe', return_value=details) as pipe:
+                result = server.prepare_revit_call('create_text_note', {'view_id': {'name': 'Lighting', 'level': 'L2'}})
+                self.assertFalse(result['ready'])
+                self.assertNotIn('call', result)
+                self.assertEqual(result['resolution'], details)
+                pipe.assert_called_once_with('resolve_revit_target', {'name': 'Lighting', 'level': 'L2', 'kind': 'floor_plan'})
+        with patch.object(server, 'invoke_pipe') as pipe:
+            for tool, inputs in [('create_annotation_tag', {'link_instance_id': '22', 'element_id': {'name': 'X'}}),
+                                 ('get_view_tags', {'view_id': {'name': 'Plan'}}),
+                                 ('create_round_solid', {'start_m': [1, 2, '3 m']})]:
+                self.assertFalse(server.prepare_revit_call(tool, inputs)['ready'])
+            pipe.assert_not_called()
 
     def test_structural_framing_contract(self):
         context = {'document_id': 'doc'}

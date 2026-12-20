@@ -216,15 +216,15 @@ namespace RevitModeler
         {
             var start = Position(element);
             var currentBody = HeadBounds(element);
-            var preferred = target ?? start;
             if (support.HasValue)
             {
-                var shift = currentBody.ShiftBesideSupport(support.Value, paperMm);
-                preferred = start + right * shift[0] + up * shift[1];
+                PlaceSupport(element, currentBody, support.Value, target ?? start);
+                return;
             }
+            var preferred = target ?? start;
             var delta = preferred - start;
             var body = currentBody.Shift(delta.DotProduct(right), delta.DotProduct(up));
-            var area = body.Expand((support.HasValue ? 1 : 33) * paperMm);
+            var area = body.Expand(33 * paperMm);
             var nearbyStrokes = strokes.Where(s => area.Overlaps(s.Bounds)).ToList();
             var obstacles = Obstacles(element.Id, area, nearbyStrokes);
             var tag = element as IndependentTag;
@@ -246,9 +246,8 @@ namespace RevitModeler
             };
             // Regenerating every rejected guess can stall Revit on a crowded plan.
             // Rank in memory first and verify at most twelve actual placements per size.
-            var candidates = support.HasValue ? new[] { new double[] { 0, 0 } }
-                : LabelSearch.Candidates(body, 2 * paperMm, paperMm, obstacles, allowed);
-            if (!support.HasValue && target != null && delta.GetLength() <= 32 * paperMm)
+            var candidates = LabelSearch.Candidates(body, 2 * paperMm, paperMm, obstacles, allowed);
+            if (target != null && delta.GetLength() <= 32 * paperMm)
             {
                 var padded = currentBody.Expand(paperMm);
                 var stay = new[] { -delta.DotProduct(right), -delta.DotProduct(up) };
@@ -268,8 +267,39 @@ namespace RevitModeler
                 }
                 return;
             }
-            if (support.HasValue) throw new NoLabelSpace("The label does not fit to the left of the support at its lower end.");
             throw new NoLabelSpace();
+        }
+
+        void PlaceSupport(Element element, LabelBox body, LabelBox support, XYZ anchor)
+        {
+            double x = anchor.DotProduct(right), y = anchor.DotProduct(up);
+            // A support can span a tray. Its left bounding-box edge may be on
+            // the opposite side from its insertion point, so test both sides.
+            var shifts = new[] { body.ShiftBesideSupport(support, paperMm),
+                body.ShiftRightOfSupport(support, paperMm) }
+                .OrderBy(s => body.Shift(s[0], s[1]).DistanceTo(x, y));
+            var start = Position(element);
+            foreach (var shift in shifts)
+            {
+                var candidate = body.Shift(shift[0], shift[1]);
+                // Three printed millimetres is the maximum gap between the
+                // actual support insertion point and the label body.
+                if (candidate.DistanceTo(x, y) > 3 * paperMm) continue;
+                var padded = candidate.Expand(paperMm);
+                if (crop.Count > 0 && !crop.Any(candidate.Inside)) continue;
+                var nearbyStrokes = strokes.Where(s => padded.Overlaps(s.Bounds)).ToList();
+                if (nearbyStrokes.Any(s => s.Intersects(padded)) ||
+                    Obstacles(element.Id, padded, nearbyStrokes).Any(padded.Overlaps)) continue;
+                Move(element, start + right * shift[0] + up * shift[1]);
+                var actual = HeadBounds(element);
+                var actualPadded = actual.Expand(paperMm);
+                nearbyStrokes = strokes.Where(s => actualPadded.Overlaps(s.Bounds)).ToList();
+                if (actual.DistanceTo(x, y) <= 3 * paperMm &&
+                    (crop.Count == 0 || crop.Any(actual.Inside)) &&
+                    !nearbyStrokes.Any(s => s.Intersects(actualPadded)) &&
+                    !Obstacles(element.Id, actualPadded, nearbyStrokes).Any(actualPadded.Overlaps)) return;
+            }
+            throw new NoLabelSpace("No clear tag position was found on either side within 3 printed mm of the support insertion point.");
         }
     }
 }

@@ -1,0 +1,176 @@
+Autodesk.Revit.DB.Element Void ~Element()
+Autodesk.Revit.DB.Element Void !Element()
+Autodesk.Revit.DB.Element Void ReleaseUnmanagedResources(Boolean)
+Autodesk.Revit.DB.Element System.String get_Name()
+Autodesk.Revit.DB.Element Void set_Name(System.String)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Category get_Category()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Parameter get_Parameter(Autodesk.Revit.DB.BuiltInParameter)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Parameter get_Parameter(Autodesk.Revit.DB.Definition)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Parameter get_Parameter(System.Guid)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Parameter GetParameter(Autodesk.Revit.DB.ForgeTypeId)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ParameterSet get_Parameters()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ParameterMap get_ParametersMap()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Location get_Location()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Document get_Document()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.DesignOption get_DesignOption()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.GeometryElement get_Geometry(Autodesk.Revit.DB.Options)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.BoundingBoxXYZ get_BoundingBox(Autodesk.Revit.DB.View)
+Autodesk.Revit.DB.Element Boolean IsHidden(Autodesk.Revit.DB.View)
+Autodesk.Revit.DB.Element Boolean CanBeHidden(Autodesk.Revit.DB.View)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ChangeType GetChangeTypeParameter(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ChangeType GetChangeTypeParameter(Autodesk.Revit.DB.Parameter)
+Autodesk.Revit.DB.Element System.Collections.Generic.IList`1[Autodesk.Revit.DB.Parameter] GetOrderedParameters()
+Autodesk.Revit.DB.Element System.Collections.Generic.IList`1[Autodesk.Revit.DB.Parameter] GetParameters(System.String)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Parameter LookupParameter(System.String)
+Autodesk.Revit.DB.Element Element* getElement()
+Autodesk.Revit.DB.Element ControlledDocAccess* getCDA()
+Autodesk.Revit.DB.Element ElementId* id(ElementId*)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.BoundingBoxXYZ getBoundingBox(Autodesk.Revit.DB.View)
+Autodesk.Revit.DB.Element Void setElementType(Autodesk.Revit.DB.ElementType, System.String)
+Autodesk.Revit.DB.Element Boolean get_Pinned()
+Autodesk.Revit.DB.Element Void set_Pinned(Boolean)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.WorksetId get_WorksetId()
+Autodesk.Revit.DB.Element System.Guid get_VersionGuid()
+Autodesk.Revit.DB.Element Boolean get_IsModifiable()
+Autodesk.Revit.DB.Element Int32 get_VersionId()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId get_GroupId()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId get_Id()
+Autodesk.Revit.DB.Element Boolean get_IsTransient()
+Autodesk.Revit.DB.Element System.String get_UniqueId()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId get_LevelId()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId get_AssemblyInstanceId()
+Autodesk.Revit.DB.Element Boolean get_ViewSpecific()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId get_OwnerViewId()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId get_CreatedPhaseId()
+Autodesk.Revit.DB.Element Void set_CreatedPhaseId(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId get_DemolishedPhaseId()
+Autodesk.Revit.DB.Element Void set_DemolishedPhaseId(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element Boolean get_IsValidObject()
+Autodesk.Revit.DB.Element Boolean CanBeLocked()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementOnPhaseStatus GetPhaseStatus(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId GetTypeId()
+Autodesk.Revit.DB.Element System.Collections.Generic.ICollection`1[Autodesk.Revit.DB.ElementId] GetGeneratingElementIds(Autodesk.Revit.DB.GeometryObject)
+Autodesk.Revit.DB.Element Boolean CanHaveTypeAssigned(Autodesk.Revit.DB.Document, System.Collections.Generic.ICollection`1[Autodesk.Revit.DB.ElementId])
+Autodesk.Revit.DB.Element Boolean CanHaveTypeAssigned()
+Autodesk.Revit.DB.Element Boolean IsValidType(Autodesk.Revit.DB.Document, System.Collections.Generic.ICollection`1[Autodesk.Revit.DB.ElementId], Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element Boolean IsValidType(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element System.Collections.Generic.ICollection`1[Autodesk.Revit.DB.ElementId] GetValidTypes(Autodesk.Revit.DB.Document, System.Collections.Generic.ICollection`1[Autodesk.Revit.DB.ElementId])
+Autodesk.Revit.DB.Element System.Collections.Generic.ICollection`1[Autodesk.Revit.DB.ElementId] GetValidTypes()
+Autodesk.Revit.DB.Element System.Collections.Generic.IDictionary`2[Autodesk.Revit.DB.ElementId,Autodesk.Revit.DB.ElementId] ChangeTypeId(Autodesk.Revit.DB.Document, System.Collections.Generic.ICollection`1[Autodesk.Revit.DB.ElementId], Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId ChangeTypeId(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element System.Collections.Generic.IList`1[Autodesk.Revit.DB.Subelement] GetSubelements()
+Autodesk.Revit.DB.Element Boolean DeleteSubelement(Autodesk.Revit.DB.Subelement)
+Autodesk.Revit.DB.Element Boolean DeleteSubelements(System.Collections.Generic.IList`1[Autodesk.Revit.DB.Subelement])
+Autodesk.Revit.DB.Element Boolean CanDeleteSubelement(Autodesk.Revit.DB.Subelement)
+Autodesk.Revit.DB.Element System.Collections.Generic.IList`1[Autodesk.Revit.DB.ElementId] GetDependentElements(Autodesk.Revit.DB.ElementFilter)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.GeometryObject GetGeometryObjectFromReference(Autodesk.Revit.DB.Reference)
+Autodesk.Revit.DB.Element Boolean IsExternalFileReference()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ExternalFileReference GetExternalFileReference()
+Autodesk.Revit.DB.Element Boolean RefersToExternalResourceReferences()
+Autodesk.Revit.DB.Element System.Collections.Generic.IDictionary`2[Autodesk.Revit.DB.ExternalResourceType,Autodesk.Revit.DB.ExternalResourceReference] GetExternalResourceReferences()
+Autodesk.Revit.DB.Element System.Collections.Generic.IDictionary`2[Autodesk.Revit.DB.ExternalResourceType,System.Collections.Generic.IList`1[Autodesk.Revit.DB.ExternalResourceReference]] GetExternalResourceReferencesExpanded()
+Autodesk.Revit.DB.Element Boolean RefersToExternalResourceReference(Autodesk.Revit.DB.ExternalResourceType)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ExternalResourceReference GetExternalResourceReference(Autodesk.Revit.DB.ExternalResourceType)
+Autodesk.Revit.DB.Element System.Collections.Generic.IList`1[Autodesk.Revit.DB.ExternalResourceReference] GetExternalResourceReferenceExpanded(Autodesk.Revit.DB.ExternalResourceType)
+Autodesk.Revit.DB.Element System.Collections.Generic.ICollection`1[Autodesk.Revit.DB.ElementId] GetMaterialIds(Boolean)
+Autodesk.Revit.DB.Element Double GetMaterialArea(Autodesk.Revit.DB.ElementId, Boolean)
+Autodesk.Revit.DB.Element Double GetMaterialVolume(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element System.Collections.Generic.IList`1[Autodesk.Revit.DB.EvaluatedParameter] EvaluateAllParameterValues()
+Autodesk.Revit.DB.Element System.Collections.Generic.IList`1[Autodesk.Revit.DB.EvaluatedParameter] EvaluateParameterValues(System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId])
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.FormatOptions GetParameterFormatOptions(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ChangeType GetChangeTypeElementDeletion()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ChangeType GetChangeTypeElementAddition()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ChangeType GetChangeTypeGeometry()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ChangeType GetChangeTypeAny()
+Autodesk.Revit.DB.Element Boolean IsMonitoringLinkElement()
+Autodesk.Revit.DB.Element Boolean IsMonitoringLocalElement()
+Autodesk.Revit.DB.Element System.Collections.Generic.IList`1[Autodesk.Revit.DB.ElementId] GetMonitoredLinkElementIds()
+Autodesk.Revit.DB.Element System.Collections.Generic.IList`1[Autodesk.Revit.DB.ElementId] GetMonitoredLocalElementIds()
+Autodesk.Revit.DB.Element Boolean HasPhases()
+Autodesk.Revit.DB.Element Boolean ArePhasesModifiable()
+Autodesk.Revit.DB.Element Boolean IsPhaseCreatedValid(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element Boolean IsPhaseDemolishedValid(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element Boolean IsDemolishedPhaseOrderValid(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element Boolean IsCreatedPhaseOrderValid(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.Element System.Collections.Generic.IList`1[System.Guid] GetEntitySchemaGuids()
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ExtensibleStorage.Entity GetEntity(Autodesk.Revit.DB.ExtensibleStorage.Schema)
+Autodesk.Revit.DB.Element Void SetEntity(Autodesk.Revit.DB.ExtensibleStorage.Entity)
+Autodesk.Revit.DB.Element Boolean DeleteEntity(Autodesk.Revit.DB.ExtensibleStorage.Schema)
+Autodesk.Revit.DB.Element Autodesk.Revit.Proxy.DB.ElementProxy getProxy()
+Autodesk.Revit.DB.Element Autodesk.Revit.Proxy.DB.ElementProxy getProxyAsElementProxy()
+Autodesk.Revit.DB.Element Void Dispose(Boolean)
+Autodesk.Revit.DB.Element Void Dispose()
+Autodesk.Revit.DB.Element Void Finalize()
+Autodesk.Revit.DB.Element Void .ctor(System.Object)
+Autodesk.Revit.DB.Element Boolean IsValidObject
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId DemolishedPhaseId
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId CreatedPhaseId
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId OwnerViewId
+Autodesk.Revit.DB.Element Boolean ViewSpecific
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId AssemblyInstanceId
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId LevelId
+Autodesk.Revit.DB.Element System.String UniqueId
+Autodesk.Revit.DB.Element Boolean IsTransient
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId Id
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ElementId GroupId
+Autodesk.Revit.DB.Element Int32 VersionId
+Autodesk.Revit.DB.Element Boolean IsModifiable
+Autodesk.Revit.DB.Element System.Guid VersionGuid
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.WorksetId WorksetId
+Autodesk.Revit.DB.Element Boolean Pinned
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.BoundingBoxXYZ BoundingBox [Autodesk.Revit.DB.View]
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.GeometryElement Geometry [Autodesk.Revit.DB.Options]
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.DesignOption DesignOption
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Document Document
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Location Location
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ParameterMap ParametersMap
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.ParameterSet Parameters
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Parameter Parameter [Autodesk.Revit.DB.BuiltInParameter]
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Parameter Parameter [Autodesk.Revit.DB.Definition]
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Parameter Parameter [System.Guid]
+Autodesk.Revit.DB.Element Autodesk.Revit.DB.Category Category
+Autodesk.Revit.DB.Element System.String Name
+Autodesk.Revit.DB.Element Autodesk.Revit.Proxy.DB.ElementProxy m_proxy
+Autodesk.Revit.DB.View Void RemoveLinkOverrides(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.View Autodesk.Revit.DB.RevitLinkGraphicsSettings GetLinkOverrides(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.View Void SetLinkOverrides(Autodesk.Revit.DB.ElementId, Autodesk.Revit.DB.RevitLinkGraphicsSettings)
+Autodesk.Revit.DB.UnderlayOrientation Int32 value__
+Autodesk.Revit.DB.UnderlayOrientation Autodesk.Revit.DB.UnderlayOrientation LookingDown
+Autodesk.Revit.DB.UnderlayOrientation Autodesk.Revit.DB.UnderlayOrientation LookingUp
+Autodesk.Revit.DB.BuiltInParameter Autodesk.Revit.DB.BuiltInParameter VIEW_UNDERLAY_BOTTOM_ID
+Autodesk.Revit.DB.BuiltInParameter Autodesk.Revit.DB.BuiltInParameter VIEW_UNDERLAY_ORIENTATION
+Autodesk.Revit.DB.BuiltInParameter Autodesk.Revit.DB.BuiltInParameter VIEW_UNDERLAY_TOP_ID
+Autodesk.Revit.DB.BuiltInParameterGroup Autodesk.Revit.DB.BuiltInParameterGroup PG_UNDERLAY
+Autodesk.Revit.DB.ModifierType Autodesk.Revit.DB.ModifierType Underlay
+Autodesk.Revit.DB.ViewPlan Autodesk.Revit.DB.ElementId GetUnderlayBaseLevel()
+Autodesk.Revit.DB.ViewPlan Autodesk.Revit.DB.ElementId GetUnderlayTopLevel()
+Autodesk.Revit.DB.ViewPlan Void SetUnderlayBaseLevel(Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.ViewPlan Void SetUnderlayRange(Autodesk.Revit.DB.ElementId, Autodesk.Revit.DB.ElementId)
+Autodesk.Revit.DB.ViewPlan Autodesk.Revit.DB.UnderlayOrientation GetUnderlayOrientation()
+Autodesk.Revit.DB.ViewPlan Void SetUnderlayOrientation(Autodesk.Revit.DB.UnderlayOrientation)
+Autodesk.Revit.DB.PrintParameters Boolean get_ReplaceHalftoneWithThinLines()
+Autodesk.Revit.DB.PrintParameters Void set_ReplaceHalftoneWithThinLines(Boolean)
+Autodesk.Revit.DB.PrintParameters Boolean ReplaceHalftoneWithThinLines
+Autodesk.Revit.DB.CADLinkOptions Boolean get_PreserveOverrides()
+Autodesk.Revit.DB.CADLinkOptions Void set_PreserveOverrides(Boolean)
+Autodesk.Revit.DB.CADLinkOptions Boolean PreserveOverrides
+Autodesk.Revit.DB.OverrideGraphicSettings Boolean get_Halftone()
+Autodesk.Revit.DB.OverrideGraphicSettings Autodesk.Revit.DB.OverrideGraphicSettings SetHalftone(Boolean)
+Autodesk.Revit.DB.OverrideGraphicSettings Boolean Halftone
+Autodesk.Revit.DB.PDFExportOptions Boolean get_ReplaceHalftoneWithThinLines()
+Autodesk.Revit.DB.PDFExportOptions Void set_ReplaceHalftoneWithThinLines(Boolean)
+Autodesk.Revit.DB.PDFExportOptions Boolean ReplaceHalftoneWithThinLines
+Autodesk.Revit.DB.OverridePermissions Autodesk.Revit.DB.OverridePermissions Halftone
+Autodesk.Revit.DB.PlanViewPlane Autodesk.Revit.DB.PlanViewPlane UnderlayBottom
+RvtLinkOverrides Int64 <alignment member>
+RvtLinkDisplaySettings Int64 <alignment member>
+ExportPDFSettings ExportPDFSettings+MemberIds_ExportPDFSettings_replaceHalftoneWithThinLines
+ExportPDFSettings+MemberIds_ExportPDFSettings_replaceHalftoneWithThinLines Int32 value__
+Autodesk.Revit.DB.GroupTypeId Autodesk.Revit.DB.ForgeTypeId get_Underlay()
+Autodesk.Revit.DB.GroupTypeId Autodesk.Revit.DB.ForgeTypeId Underlay
+Autodesk.Revit.DB.ParameterTypeId Autodesk.Revit.DB.ForgeTypeId get_ViewUnderlayBottomId()
+Autodesk.Revit.DB.ParameterTypeId Autodesk.Revit.DB.ForgeTypeId get_ViewUnderlayOrientation()
+Autodesk.Revit.DB.ParameterTypeId Autodesk.Revit.DB.ForgeTypeId get_ViewUnderlayTopId()
+Autodesk.Revit.DB.ParameterTypeId Autodesk.Revit.DB.ForgeTypeId ViewUnderlayTopId
+Autodesk.Revit.DB.ParameterTypeId Autodesk.Revit.DB.ForgeTypeId ViewUnderlayOrientation
+Autodesk.Revit.DB.ParameterTypeId Autodesk.Revit.DB.ForgeTypeId ViewUnderlayBottomId

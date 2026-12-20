@@ -150,7 +150,10 @@ namespace RevitModeler
             if (hasLeader) tag.TagHeadPosition = tagPoint;
             var scene = supportLayout ? new AnnotationLayout(host, view) : null;
             LabelBox? support = supportLayout ? scene.SupportBounds(target, link) : (LabelBox?)null;
-            var layout = AnnotationEdits.Arrange(host, view, args, tag, auto, scene: scene, support: support);
+            var layout = AnnotationEdits.Arrange(host, view, args, tag, auto, scene: scene,
+                target: supportLayout ? TargetPoint(target, view, link, tagPoint.Z) : null, support: support);
+            if (!auto && !tag.HasLeader && UseSupportLayout(target, args))
+                CheckSupportTagDistance(tag, view, TargetPoint(target, view, link, tagPoint.Z));
             tagPoint = tag.TagHeadPosition;
             return new {
                 tag_id = ModelCommands.Id(tag), view_id = ModelCommands.Id(view),
@@ -160,6 +163,23 @@ namespace RevitModeler
                 tag_xy_m = new[] { LinkedRoomCommands.Metres(tagPoint.X), LinkedRoomCommands.Metres(tagPoint.Y) },
                 associated = true, layout
             };
+        }
+
+        static void CheckSupportTagDistance(IndependentTag tag, ViewPlan view, XYZ anchor)
+        {
+            var box = tag.get_BoundingBox(view);
+            if (box == null) throw new InvalidOperationException("Revit could not measure the support tag in this view.");
+            var right = view.RightDirection.Normalize();
+            var up = view.UpDirection.Normalize();
+            var points = (from x in new[] { box.Min.X, box.Max.X }
+                from y in new[] { box.Min.Y, box.Max.Y }
+                from z in new[] { box.Min.Z, box.Max.Z }
+                select box.Transform.OfPoint(new XYZ(x, y, z))).ToArray();
+            var body = new LabelBox(points.Min(p => p.DotProduct(right)), points.Min(p => p.DotProduct(up)),
+                points.Max(p => p.DotProduct(right)), points.Max(p => p.DotProduct(up)));
+            double limit = UnitUtils.ConvertToInternalUnits(3 * view.Scale, UnitTypeId.Millimeters);
+            if (body.DistanceTo(anchor.DotProduct(right), anchor.DotProduct(up)) > limit)
+                throw new ArgumentException("The exact support tag is more than 3 printed mm from its support. Omit tag_xy_m for automatic placement, or use a leader for a distant label.");
         }
 
         static object PlaceSymbol(Document host, ViewPlan view, Dictionary<string, object> args,
