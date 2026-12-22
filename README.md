@@ -1,27 +1,47 @@
 # Revit Modeler
 
-Use Claude Desktop to inspect and edit an open Revit 2024 project on the same Windows PC. The Revit add-in makes the changes in your model.
+Use Claude Desktop to inspect and edit an open Revit 2024 project on the same Windows PC.
 
-## Get started
+## Before you start
 
-You need Revit 2024, Claude Desktop and Python 3.10 or later. Run Revit and Claude Desktop under the same Windows account.
+You need Autodesk Revit 2024, Claude Desktop for Windows and Python 3.10 or later with the Python launcher (`py`). Install Python from https://www.python.org/downloads/windows/ if needed. Run Revit and Claude Desktop under the same Windows account.
+
+Extract the entire installation ZIP first. Keep the files together.
+
+## 1. Install the Revit add-in
 
 1. Save your work and close Revit.
-2. Open PowerShell in this repository and run
+2. Press **Windows + R**, enter `%APPDATA%\Autodesk\Revit\Addins\2024` and press Enter. Create the folder if it does not exist.
+3. Copy `RevitModeler.addin` from the extracted package into the 2024 folder.
+4. Copy the entire `ClaudeRevitModeler` folder into the same 2024 folder. It must contain `RevitModeler.dll`.
 
-   ```powershell
-   .\build.ps1 -Install
-   py -3 package_desktop.py
-   ```
+The resulting files should be
 
-3. In Claude Desktop, open **Settings → Extensions** (or **Settings → Desktop app → Manage**). Choose **Advanced settings → Install Extension** and select `build/RevitModeler-ClaudeDesktop.mcpb`.
-4. Open Revit and your project. In a Claude Desktop chat, check **+ → Connectors** for Revit Modeler.
+```text
+2024\RevitModeler.addin
+2024\ClaudeRevitModeler\RevitModeler.dll
+```
 
-To verify the connection, ask
+## 2. Install the Claude Desktop extension
 
-> Which Revit project is open? List its loaded structural framing types.
+1. Open Claude Desktop and go to **Settings → Extensions**. Some versions show **Settings → Desktop app → Manage**.
+2. Choose **Advanced settings → Install Extension**.
+3. Select `RevitModeler-ClaudeDesktop.mcpb` from the extracted package and complete installation.
+4. If updating, replace the previous Revit Modeler extension with this one. Restart Claude Desktop.
 
-If you update the add-in, close Revit before installing the new build. Install the matching desktop extension and restart both apps.
+## 3. Check the connection
+
+1. Start Revit 2024 and open a test project. Review any add-in loading prompt.
+2. In Claude Desktop, check **+ → Connectors** for Revit Modeler.
+3. Ask “Which Revit project is open? List its loaded structural framing types.”
+
+## If it does not connect
+
+- Confirm both apps use the same Windows account and a Revit project is open.
+- Finish any open Revit dialogs and restart both apps.
+- Check that the two Revit files are in the locations above.
+- In PowerShell, run `py -3 --version` to check Python is available.
+- For updates, use the DLL and Claude extension from the same package.
 
 ## Everyday requests
 
@@ -52,12 +72,3 @@ In Revit 2024, the connector can report available link display information. The 
 - **Cannot connect to Revit:** Open a project, finish any Revit dialogs and check that both apps use the same Windows account.
 - **Tools fail after an update:** Reinstall the matching add-in and desktop extension, then restart both apps.
 - **Elements are still hidden:** Check the view template, category visibility, filters, worksets and View Range.
-
-## Technical reference
-
-- [Full technical guide](README-technical.md) covers tool inputs, examples and build tests.
-- [Tool catalog](server/tool-catalog.json) lists available tools and arguments.
-- [Desktop connection guide](desktop-clients.md) covers connection checks.
-- [Link view filters](docs/link-view-filters.md) explains API limitations.
-
-Run automated tests from the repository root with `py -3 -m unittest discover -s tests`. Live tests create model elements, so use a disposable project. See the technical guide for commands.
